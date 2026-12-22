@@ -612,6 +612,12 @@ void GUIState_Play::drawDebugInfo()
 
         GUITools::DrawString(origins[getSeat(p)], ss[p].str(), sf::Color::White, &m_game.window());
     }
+
+    if (m_mouseOverCard)
+    {
+        const Card & card = *m_mouseOverCard->getCard();
+        GUITools::DrawString({ 220, 20 }, "ID: " + std::to_string(card.getID()) + " " + card.toJSONString(true), sf::Color::White, &m_game.window());
+    }
 }
 
 void GUIState_Play::drawTargetAbility()
@@ -641,17 +647,16 @@ void GUIState_Play::drawTargetAbility()
 
 void GUIState_Play::drawMouseOverPanes()
 {
-    if (!m_drawMouseOver) { return; }
+    if (!m_drawMouseOver || m_drawAIMenu) { return; }
 
     // draw mouseover box
     if (m_mouseOverCard)
     {
-        GUITools::DrawMouseOverPane(m_mouseOverCard->getCard()->getType(), m_mouseOverCard->pos() + sf::Vector2f(120, 0), m_mouseOverCard->getCard(), &m_game.window());
+        GUITools::DrawMouseOverPane(m_mouseOverCard->getCard()->getType(), m_mouseOverCard->pos(), GUICard::GetCardSize(), m_mouseOverCard->getCard(), &m_game.window());
     }
-
-    if (m_mouseOverCardBuyable)
+    else if (m_mouseOverCardBuyable)
     {
-        GUITools::DrawMouseOverPane(m_mouseOverCardBuyable->getType(), m_mouseOverCardBuyable->pos() + sf::Vector2f(210, 0), nullptr, &m_game.window());
+        GUITools::DrawMouseOverPane(m_mouseOverCardBuyable->getType(), m_mouseOverCardBuyable->pos(), sf::Vector2f(200, 60), nullptr, &m_game.window());
     }
 }
 

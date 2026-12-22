@@ -17,8 +17,7 @@ namespace Prismata
         void DrawMana(const Resources & resource, const sf::Vector2f & origin, const sf::Vector2f & iconSize, const sf::Vector2f & numberSize, const sf::Vector2f & buffer, bool drawZeros, sf::RenderWindow * window);
         void DrawBuyCost(const CardType cardType, const sf::Vector2f & origin, const sf::Vector2f & iconSize, const sf::Vector2f & numberSize, const sf::Vector2f & buffer, bool drawZeros, sf::RenderWindow * window);
         void DrawLine(const sf::Vector2f & p1, const sf::Vector2f & p2, sf::Color color, sf::RenderWindow * window);
-        void DrawMouseOverPane(const CardType type, const sf::Vector2f & pos, const Card * card, sf::RenderWindow * window);
-        void DrawScriptEffect(const Script & script, const sf::Vector2f & origin, const sf::Vector2f & iconSize, const sf::Vector2f & numberSize, const sf::Vector2f & buffer, bool drawZeros, sf::RenderWindow * window);
-        void DrawScriptCost(const Script & script, const sf::Vector2f & origin, const sf::Vector2f & iconSize, const sf::Vector2f & numberSize, const sf::Vector2f & buffer, bool drawZeros, sf::RenderWindow * window);
+        // Explains a unit in words, next to the card at anchor. The card is null for a unit in the buy list.
+        void DrawMouseOverPane(const CardType type, const sf::Vector2f & anchor, const sf::Vector2f & anchorSize, const Card * card, sf::RenderWindow * window);
     }
 }

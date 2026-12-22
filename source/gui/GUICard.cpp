@@ -120,7 +120,8 @@ const int GUICard::getLayer() const
 
 const bool GUICard::isClicked(int x, int y) const
 {
-    return (x >= pos().x) && (x <= pos().x + CardSize.x) && (y >= pos().y) && (y <= pos().y + CardSize.y);
+    // cards that aren't shown have no position
+    return (pos() != sf::Vector2f(-1, -1)) && (x >= pos().x) && (x <= pos().x + CardSize.x) && (y >= pos().y) && (y <= pos().y + CardSize.y);
 }
 
 Action GUICard::onClick(const GameState & currentState)

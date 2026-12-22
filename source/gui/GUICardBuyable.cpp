@@ -65,7 +65,8 @@ Action GUICardBuyable::onClick(const int & player, const int & phase)
 
 const bool GUICardBuyable::isClicked(int x, int y) const
 {
-    return (x >= pos().x) && (x <= pos().x + BuyableCardSize.x) && (y >= pos().y) && (y <= pos().y + BuyableCardSize.y);
+    // cards that aren't shown have no position
+    return (pos() != sf::Vector2f(-1, -1)) && (x >= pos().x) && (x <= pos().x + BuyableCardSize.x) && (y >= pos().y) && (y <= pos().y + BuyableCardSize.y);
 }
 
 void GUICardBuyable::draw(const int layer, const GameState & state, const PlayerID bottomPlayer)

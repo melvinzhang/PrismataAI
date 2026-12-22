@@ -40,6 +40,8 @@ EM_JS(void, sfml_create, (int width, int height), {
     // on window, so that letting go outside the canvas ends a drag
     window.addEventListener('pointerup', e => push(2, button(e), 0, 0, e.shiftKey));
     canvas.addEventListener('pointermove', e => mouse(4, 0, e));
+    // so that nothing stays highlighted. A touch leaves when it ends, but should keep showing what was touched.
+    canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !e.buttons) { push(4, 0, -10000, -10000, e.shiftKey); } });
     canvas.addEventListener('wheel', e => mouse(3, -Math.sign(e.deltaY), e), { passive: false });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
 

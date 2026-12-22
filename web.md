@@ -36,6 +36,7 @@
 - The board is always 1600x900 and scaled to fit the page. The buttons in `index.html` send the same key presses as the keyboard.
 - `prismata_gui_show_game` shows the current game and is told which players are local. The GUI ignores input during a turn that isn't local, and draws the local player at the bottom. The other player's actions go in through `prismata_apply_action`, and the GUI picks them up on the next frame.
 - AI moves from the AI menu play one action at a time on a timer.
+- Hovering over a unit explains it in words. `DrawMouseOverPane` in `source/gui/GUITools.cpp` writes the text from the card library, so it follows changes to the cards. The layout follows the cards on prismata.net/units. M turns it off.
 - The GUI shows the winner, and numbers above 20, which used to be shown wrong or crash.
 
 ## Phase 4: play against the AI - done

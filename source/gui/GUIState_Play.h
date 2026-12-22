@@ -32,13 +32,13 @@ class GUIState_Play : public GUIState
     Timer                       m_actionTimer;              // time since the last action of the AI move
     bool                        m_drawAIMenu       = false; // Is the AI menu visible
     bool                        m_drawDebugInfo    = false; // whether to draw debug info
-    bool                        m_drawMouseOver    = false; // whether to draw mouseover panes
+    bool                        m_drawMouseOver    = true;  // whether to draw mouseover panes
     bool                        m_drawPotentials   = false; // whether to draw atk/def potentials
     Vec2                        m_drag = { -1, -1 };
     WorldView                   m_view;
     Vec2                        m_mouseScreen;
     Vec2                        m_mouseGrid;
-    sf::Vector2f                m_mouseWorld = { -1, -1 };
+    sf::Vector2f                m_mouseWorld = { -10000, -10000 }; // not over anything until the mouse moves
     int                         m_selectedPlayer[2] = {0, 0};       // AI selected player index
     std::string                 m_selectedPlayerName[2];            // AI selected player name
     std::string                 m_aiDescription[2];
