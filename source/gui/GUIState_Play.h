@@ -22,6 +22,7 @@ class GUIState_Play : public GUIState
 
     GameState                   m_currentState;             // State that the GUI will be drawing
     bool                        m_local[2];                 // Whether each player uses this GUI
+    bool                        m_takeBackTurns;            // Whether undo can go back past the other player's turn
     GUICard *                   m_mouseOverCard = nullptr;  // The card the mouse is over
     GUICardBuyable *            m_mouseOverCardBuyable = nullptr;  // The buyable card the mouse is over
     std::vector<GUICard>        m_guiCards;                 // Handles and draws each card in the state
@@ -80,7 +81,7 @@ class GUIState_Play : public GUIState
     
 public:
 
-    GUIState_Play(GUIEngine & game, bool playerOneLocal, bool playerTwoLocal);
+    GUIState_Play(GUIEngine & game, bool playerOneLocal, bool playerTwoLocal, bool takeBackTurns);
 
     void onFrame();
 };

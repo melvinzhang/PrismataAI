@@ -38,7 +38,7 @@ void GUIState_Menu::startGame()
 {
     if (m_game.session().newGame(std::random_device{}(), m_menuStrings[m_selectedMenuIndex]))
     {
-        m_game.showGame(true, true);
+        m_game.showGame(true, true, false);
     }
 }
 

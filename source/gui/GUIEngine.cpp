@@ -101,13 +101,23 @@ void GUIEngine::popState()
     m_popStates++;
 }
 
-void GUIEngine::showGame(bool playerOneLocal, bool playerTwoLocal)
+void GUIEngine::showGame(bool playerOneLocal, bool playerTwoLocal, bool takeBackTurns)
 {
     // keep only the menu, which is always the first state
     m_statesToPush.resize(m_states.empty() ? 1 : 0);
     m_popStates = m_states.empty() ? 0 : m_states.size() - 1;
 
-    pushState(std::make_shared<GUIState_Play>(*this, playerOneLocal, playerTwoLocal));
+    pushState(std::make_shared<GUIState_Play>(*this, playerOneLocal, playerTwoLocal, takeBackTurns));
+}
+
+void GUIEngine::setAIMoveHandler(const std::function<void(const std::string &)> & handler)
+{
+    m_aiMoveHandler = handler;
+}
+
+const std::function<void(const std::string &)> & GUIEngine::getAIMoveHandler() const
+{
+    return m_aiMoveHandler;
 }
 
 GameSession & GUIEngine::session()

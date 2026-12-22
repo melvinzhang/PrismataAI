@@ -8,7 +8,8 @@
 <style>
     :root { color-scheme: dark; --bar: 48px; }
     body { margin: 0; height: 100dvh; display: flex; flex-direction: column; align-items: center; background: #000; color: #ddd; font: 14px system-ui, sans-serif; }
-    canvas { width: min(100vw, calc((100dvh - var(--bar)) * 16 / 9)); aspect-ratio: 16 / 9; outline: none; touch-action: none; }
+    canvas, canvas:focus-visible { outline: none; }
+    canvas { width: min(100vw, calc((100dvh - var(--bar)) * 16 / 9)); aspect-ratio: 16 / 9; touch-action: none; }
     nav { box-sizing: border-box; min-height: var(--bar); padding: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
     button { padding: 0 12px; min-height: 36px; border: 1px solid #555; border-radius: 4px; background: #222; color: inherit; font: inherit; cursor: pointer; }
     button:hover { background: #333; }
@@ -16,11 +17,21 @@
     kbd { margin-left: 4px; font: 11px monospace; opacity: .6; }
     @media (max-width: 1000px) { kbd { display: none; } nav { gap: 4px; } button { padding: 0 8px; font-size: 12px; } }
     #message { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
-    #message:empty { display: none; }
+    #thinking { position: fixed; top: 8px; right: 8px; padding: 6px 12px; border-radius: 4px; background: #000c; pointer-events: none; animation: appear .3s .3s backwards; }
+    #message:empty, #thinking:empty { display: none; }
+    @keyframes appear { from { opacity: 0; } }
+    dialog { box-sizing: border-box; width: min(380px, 94vw); padding: 20px; border: 1px solid #555; border-radius: 8px; background: #161616; }
+    dialog::backdrop { background: #000c; }
+    dialog form { display: grid; gap: 14px; }
+    dialog h1 { margin: 0; font-size: 24px; }
+    dialog label { display: grid; gap: 4px; }
+    select { min-height: 36px; padding: 0 8px; border: 1px solid #555; border-radius: 4px; background: #222; color: inherit; font: inherit; }
+    select:disabled { opacity: .5; }
+    :focus-visible { outline: 2px solid #4a90e2; outline-offset: 2px; }
 </style>
 </head>
 <body>
-<canvas id="canvas" tabindex="0" aria-label="Game board"></canvas>
+<canvas id="canvas" style="visibility: hidden" tabindex="0" aria-label="Game board"></canvas>
 <nav aria-label="Game controls">
     <button class="main" data-key="2">End phase<kbd>Space</kbd></button>
     <button data-key="33">Undo<kbd>Z</kbd></button>
@@ -29,31 +40,38 @@
     <button data-key="20">Card info<kbd>M</kbd></button>
     <button data-key="31">Attack/defense<kbd>X</kbd></button>
     <button data-key="3">AI move<kbd>Enter</kbd></button>
-    <button data-key="0">Menu<kbd>Esc</kbd></button>
+    <button id="menu">Menu<kbd>Esc</kbd></button>
 </nav>
+<div id="thinking" role="status"></div>
 <div id="message" role="status">Loading…</div>
+<dialog id="start" aria-labelledby="title">
+    <form method="dialog">
+        <h1 id="title">Prismata</h1>
+        <label>Opponent
+            <select name="opponent">
+                <option value="EasyAI">AI: easy</option>
+                <option value="MediumAI" selected>AI: medium</option>
+                <option value="ExpertAI">AI: hard (thinks for up to 1 second)</option>
+                <option value="HardAI">AI: harder (up to 3 seconds)</option>
+                <option value="HardestAI">AI: hardest (up to 7 seconds)</option>
+                <option value="">None: I play both sides</option>
+            </select>
+        </label>
+        <label>Units
+            <select name="state"></select>
+        </label>
+        <label>First turn
+            <select name="first">
+                <option value="0">Me</option>
+                <option value="1">Opponent</option>
+                <option value="">Random</option>
+            </select>
+        </label>
+        <button class="main">New game</button>
+        <button type="button" id="resume" hidden>Back to the game</button>
+    </form>
+</dialog>
 <script src="prismata.js"></script>
-<script>
-    const canvas = document.getElementById('canvas');
-    const message = document.getElementById('message');
-    const fail = e => { console.error(e); message.textContent = 'Something went wrong. Reload the page to try again.'; };
-    window.addEventListener('error', e => fail(e.error ?? e.message));
-
-    createPrismata({ canvas, print() {}, printErr: text => console.warn(text) }).then(game => {
-        window.prismata = game;
-        game._prismata_init();
-        game._prismata_gui_start();
-        message.textContent = '';
-        canvas.focus();
-
-        // the numbers are positions in sf::Keyboard::Key
-        for (const button of document.querySelectorAll('[data-key]')) {
-            button.addEventListener('click', e => {
-                game._sfml_push_event(0, Number(button.dataset.key), 0, 0, e.shiftKey);
-                canvas.focus(); // so that keys go to the game again
-            });
-        }
-    }).catch(fail);
-</script>
+<script src="main.js"></script>
 </body>
 </html>

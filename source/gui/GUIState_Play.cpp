@@ -18,11 +18,12 @@ namespace
     const double AIActionDelayMS = 200;
 }
 
-GUIState_Play::GUIState_Play(GUIEngine & game, bool playerOneLocal, bool playerTwoLocal)
+GUIState_Play::GUIState_Play(GUIEngine & game, bool playerOneLocal, bool playerTwoLocal, bool takeBackTurns)
     : GUIState(game)
     , m_text(Assets::Instance().getFont("Consolas"))
     , m_currentState(game.session().getState())
     , m_local{ playerOneLocal, playerTwoLocal }
+    , m_takeBackTurns(takeBackTurns)
 {
     m_view.setWindowSize(Vec2(m_game.window().getSize().x, m_game.window().getSize().y));
     m_view.setView(m_game.window().getView());
@@ -233,9 +234,16 @@ void GUIState_Play::doGUIAction(const Action & action)
 void GUIState_Play::rewindToPreviousState()
 {
     const auto & actions = m_game.session().getActions();
+    const auto isLocal = [&](const Action & action) { return m_local[action.getPlayer()]; };
 
-    // a player can only take back their own actions, during their own turn
-    if (actions.empty() || !isLocalTurn() || !m_local[actions.back().getPlayer()])
+    if (m_takeBackTurns)
+    {
+        // nothing to take back if only the other player has acted
+        if (std::none_of(actions.begin(), actions.end(), isLocal)) { return; }
+        while (!isLocal(actions.back())) { m_game.session().undo(); }
+    }
+    // otherwise a player can only take back their own actions, during their own turn
+    else if (actions.empty() || !isLocalTurn() || !isLocal(actions.back()))
     {
         return;
     }
@@ -655,6 +663,12 @@ void GUIState_Play::handleAIMenu()
     m_drawAIMenu = !m_drawAIMenu;
     // the selected name is set when the menu is drawn
     if (m_drawAIMenu || m_selectedPlayerName[m_currentState.getActivePlayer()].empty()) { return; }
+
+    if (m_game.getAIMoveHandler())
+    {
+        m_game.getAIMoveHandler()(m_selectedPlayerName[m_currentState.getActivePlayer()]);
+        return;
+    }
 
     // do ai move: get the PlayerPtr associated with the currently highlighted player
     PlayerPtr ptr = AIParameters::Instance().getPlayer(m_currentState.getActivePlayer(), m_selectedPlayerName[m_currentState.getActivePlayer()]);

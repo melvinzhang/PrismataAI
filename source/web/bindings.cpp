@@ -114,20 +114,26 @@ extern "C"
     EMSCRIPTEN_KEEPALIVE bool prismata_is_game_over()   { return g_game.getState().isGameOver(); }
     EMSCRIPTEN_KEEPALIVE int  prismata_winner()         { return g_game.getState().winner(); }
 
-    // draws the menu on Module.canvas and starts handling input. Only for web pages.
+    // starts drawing on Module.canvas and handling input. Only for web pages.
+    // choosing an AI in the AI menu calls Module.onAIMove(name)
     EMSCRIPTEN_KEEPALIVE void prismata_gui_start()
     {
         if (!g_gui)
         {
             g_gui = new GUIEngine(g_game);
+            g_gui->setAIMoveHandler([](const std::string & name)
+            {
+                EM_ASM({ Module['onAIMove'](UTF8ToString($0)); }, name.c_str());
+            });
             emscripten_set_main_loop([]() { g_gui->onFrame(); }, 0, false);
         }
     }
 
     // shows the current game. Players that aren't local are controlled with prismata_apply_action.
-    EMSCRIPTEN_KEEPALIVE void prismata_gui_show_game(bool playerOneLocal, bool playerTwoLocal)
+    // takeBackTurns lets undo go back past the other player's turn
+    EMSCRIPTEN_KEEPALIVE void prismata_gui_show_game(bool playerOneLocal, bool playerTwoLocal, bool takeBackTurns)
     {
-        g_gui->showGame(playerOneLocal, playerTwoLocal);
+        g_gui->showGame(playerOneLocal, playerTwoLocal, takeBackTurns);
     }
 
     // for display and debugging. It can't restore a game: it has no card IDs or turn number.

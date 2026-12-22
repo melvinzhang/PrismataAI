@@ -105,7 +105,11 @@ if(EMSCRIPTEN)
 
     # the rest of the site, next to prismata.js
     add_custom_target(Prismata_Web_Files ALL
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/source/web/index.html" "${CMAKE_BINARY_DIR}/web/"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/source/web/index.html"
+            "${CMAKE_CURRENT_SOURCE_DIR}/source/web/main.js"
+            "${CMAKE_CURRENT_SOURCE_DIR}/source/web/ai-worker.js"
+            "${CMAKE_BINARY_DIR}/web/"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/images" "${CMAKE_BINARY_DIR}/web/asset/images"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/fonts" "${CMAKE_BINARY_DIR}/web/asset/fonts"
     )

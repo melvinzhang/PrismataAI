@@ -34,18 +34,18 @@
 - Run `./build_web.sh`, then `python3 -m http.server -d build/cmake-web/web` and open http://localhost:8000. That folder is the whole site.
 - `source/web/sfml` holds the replacement for the parts of SFML that `source/gui` uses, drawing to a canvas. The desktop and web versions share all the GUI code. Images load the first time they are drawn.
 - The board is always 1600x900 and scaled to fit the page. The buttons in `index.html` send the same key presses as the keyboard.
-- `prismata_gui_show_game(playerOneLocal, playerTwoLocal)` shows the current game. The GUI ignores input during a turn that isn't local, and draws the local player at the bottom. The other player's actions go in through `prismata_apply_action`, and the GUI picks them up on the next frame.
-- AI moves from the AI menu play one action at a time on a timer. Computing the move still freezes the page, until phase 4 moves it to a worker.
+- `prismata_gui_show_game` shows the current game and is told which players are local. The GUI ignores input during a turn that isn't local, and draws the local player at the bottom. The other player's actions go in through `prismata_apply_action`, and the GUI picks them up on the next frame.
+- AI moves from the AI menu play one action at a time on a timer.
 - The GUI shows the winner, and numbers above 20, which used to be shown wrong or crash.
 
-## Phase 4: play against the AI
-- Start screen: choose the starting state, difficulty and who goes first.
-- Difficulties come from `config.txt`: for example `EasyAI`, `MediumAI`, `ExpertAI`, `HardAI` and `HardestAI` (up to 1, 3 and 7 seconds of thinking for the last three).
-- Run `getMove` in a Web Worker so the page doesn't freeze, and show that the AI is thinking.
-- The AI replies automatically when its turn starts.
-- Undo goes back to the player's last decision, skipping over the AI's turn. Cancel any AI move still being worked out.
-
-This phase needs no networking, so it can ship before phase 5.
+## Phase 4: play against the AI - done
+- The start screen in `index.html` replaces the desktop menu: opponent, units and who goes first. Playing both sides is still possible.
+- The difficulties are `EasyAI`, `MediumAI`, `ExpertAI`, `HardAI` and `HardestAI`. The last three think for up to 1, 3 and 7 seconds.
+- `source/web/ai-worker.js` computes moves in a Web Worker with its own copy of the engine. It gets the seed, state name and actions, and rebuilds the game from them.
+- `source/web/main.js` asks for a move when the AI's turn starts, then applies it one action at a time.
+- Undo goes back to the player's last action, skipping the AI's turn (`takeBackTurns` in `prismata_gui_show_game`). Phase 5 must pass false.
+- If the game changes while the AI is thinking, its move is dropped and the worker is replaced, because a search can't be interrupted.
+- The AI menu (Enter) uses the same worker. Phase 5 should decide whether it is allowed against a friend.
 
 ## Phase 5: play a friend by link
 - Signaling through Trystero or PeerJS (no server of our own), or a small Cloudflare Worker later.
