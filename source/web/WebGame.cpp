@@ -2,6 +2,7 @@
 #include "Random.h"
 
 #include <algorithm>
+#include <sstream>
 
 using namespace Prismata;
 
@@ -10,6 +11,19 @@ namespace
     bool contains(const std::vector<std::string> & names, const std::string & name)
     {
         return std::find(names.begin(), names.end(), name) != names.end();
+    }
+
+    // isLegal looks cards up by ID without checking that they exist
+    bool cardsExist(const GameState & state, const Action & action)
+    {
+        switch (action.getType())
+        {
+            case ActionTypes::BUY:          // isLegal checks the card type
+            case ActionTypes::END_PHASE:    return true;
+            case ActionTypes::SNIPE:
+            case ActionTypes::CHILL:        return state.hasCard(action.getID()) && state.hasCard(action.getTargetID());
+            default:                        return action.getType() < ActionTypes::NUM_TYPES && state.hasCard(action.getID());
+        }
     }
 }
 
@@ -36,9 +50,32 @@ bool WebGame::newGame(uint32_t seed, const std::string & stateName)
     return true;
 }
 
+bool WebGame::loadGame(uint32_t seed, const std::string & stateName, const std::string & actions)
+{
+    WebGame game;
+    if (!game.newGame(seed, stateName))
+    {
+        return false;
+    }
+
+    std::istringstream lines(actions);
+    std::string line;
+    while (std::getline(lines, line))
+    {
+        Action action;
+        if (!actionFromString(line, action) || !game.applyAction(action))
+        {
+            return false;
+        }
+    }
+
+    *this = game;
+    return true;
+}
+
 bool WebGame::applyAction(const Action & action)
 {
-    if (!m_started || m_state.isGameOver() || !m_state.isLegal(action))
+    if (!m_started || m_state.isGameOver() || !cardsExist(m_state, action) || !m_state.isLegal(action))
     {
         return false;
     }
@@ -74,6 +111,33 @@ void WebGame::getAIMove(const std::string & playerName, Move & move) const
     }
 
     AIParameters::Instance().getPlayer(m_state.getActivePlayer(), playerName)->getMove(m_state, move);
+}
+
+std::string WebGame::actionToString(const Action & action)
+{
+    return action.toHistoryString() + (action.getShift() ? " 1" : " 0");
+}
+
+bool WebGame::actionFromString(const std::string & text, Action & action)
+{
+    // >> would turn "-1" into a large number
+    if (text.find('-') != std::string::npos)
+    {
+        return false;
+    }
+
+    std::istringstream in(text);
+    unsigned int player, type, id, target, shift;
+    if (!(in >> player >> type >> id >> target >> shift))
+    {
+        return false;
+    }
+
+    action = Action((PlayerID)player, (ActionID)type, id, target);
+    action.setShift(shift == 1);
+
+    // comparing with the original rejects values that don't fit and anything extra
+    return actionToString(action) == text;
 }
 
 const GameState & WebGame::getState() const

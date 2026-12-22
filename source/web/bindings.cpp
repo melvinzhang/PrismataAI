@@ -3,6 +3,7 @@
 
 #include "WebGame.h"
 
+#include <cstdio>
 #include <emscripten/emscripten.h>
 
 using namespace Prismata;
@@ -28,12 +29,6 @@ namespace
 
         return result(joined);
     }
-
-    // "player type id target shift", the arguments of prismata_apply_action
-    std::string actionString(const Action & action)
-    {
-        return action.toHistoryString() + (action.getShift() ? " 1" : " 0");
-    }
 }
 
 extern "C"
@@ -58,12 +53,17 @@ extern "C"
         return g_game.newGame(seed, stateName);
     }
 
-    // the IDs must exist in the current state: isLegal doesn't check them
-    EMSCRIPTEN_KEEPALIVE bool prismata_apply_action(int player, int type, int id, int target, bool shift)
+    // rebuilds a game from the result of prismata_actions. If that fails, the current game is kept.
+    EMSCRIPTEN_KEEPALIVE bool prismata_load_game(uint32_t seed, const char * stateName, const char * actions)
     {
-        Action action((PlayerID)player, (ActionID)type, (CardID)id, (CardID)target);
-        action.setShift(shift);
-        return g_game.applyAction(action);
+        return g_game.loadGame(seed, stateName, actions);
+    }
+
+    // takes one line of prismata_ai_move or prismata_actions. Safe to call with text from another player.
+    EMSCRIPTEN_KEEPALIVE bool prismata_apply_action(const char * text)
+    {
+        Action action;
+        return WebGame::actionFromString(text, action) && g_game.applyAction(action);
     }
 
     EMSCRIPTEN_KEEPALIVE bool prismata_undo()
@@ -71,7 +71,7 @@ extern "C"
         return g_game.undo();
     }
 
-    // one action per line, in the format of actionString. The move isn't applied.
+    // one action per line, in the format of WebGame::actionToString. The move isn't applied.
     EMSCRIPTEN_KEEPALIVE const char * prismata_ai_move(const char * playerName)
     {
         Move move;
@@ -80,10 +80,30 @@ extern "C"
         std::vector<std::string> actions;
         for (size_t a(0); a < move.size(); ++a)
         {
-            actions.push_back(actionString(move.getAction(a)));
+            actions.push_back(WebGame::actionToString(move.getAction(a)));
         }
 
         return lines(actions);
+    }
+
+    // every action so far, one per line, without the undone ones
+    EMSCRIPTEN_KEEPALIVE const char * prismata_actions()
+    {
+        std::vector<std::string> actions;
+        for (const auto & action : g_game.getActions())
+        {
+            actions.push_back(WebGame::actionToString(action));
+        }
+
+        return lines(actions);
+    }
+
+    // as hex, because JavaScript numbers can't hold 64 bits
+    EMSCRIPTEN_KEEPALIVE const char * prismata_hash()
+    {
+        char hex[17];
+        snprintf(hex, sizeof(hex), "%016llx", (unsigned long long)g_game.getState().getHash());
+        return result(hex);
     }
 
     EMSCRIPTEN_KEEPALIVE int  prismata_num_actions()    { return (int)g_game.getActions().size(); }

@@ -2,6 +2,7 @@
 
 #include "Common.h"
 #include "CardType.h"
+#include "Hash.h"
 #include "rapidjson/rapidjson.h"
 
 namespace Prismata
@@ -126,6 +127,7 @@ public:
     const std::vector<CardID> & getCreatedCardIDs() const;
 
     const std::string toJSONString(bool formatted = false) const;
+    void addToHash(Hash & hash) const;
 };
 
 class IsomorphicCardComparator

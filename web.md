@@ -19,11 +19,16 @@
 - `node source/web/test.js` plays full AI vs AI games and replays each one in a fresh engine.
 - Search speed is about the same as the native build. The AI can pick a different one of several equivalent cards than the native build does, because `std::sort` orders ties differently. This doesn't affect replay between browsers, which all run the same wasm file.
 
-## Phase 2: replay and sync
-- Add `Action` to/from text (player, type, id, targetID, shift). `toHistoryString()` leaves out shift.
-- Test that replaying the same seed and actions gives the same state and card IDs, including after undo.
-- Add a state hash to detect mismatches. It must cover card IDs, the turn number and the target ability, which `toJSONString()` doesn't.
-- Validate incoming actions before calling `isLegal`: known action type, card IDs and target IDs that exist, and a valid card type for buys. `isLegal` looks cards up by ID, and an out-of-range ID only prints an assert before reading past the end of the array.
+## Phase 2: replay and sync - done
+- An action is sent as the text `player type id target shift`. `prismata_actions` returns the whole game this way, and `prismata_load_game` rebuilds it from the seed, state name and actions.
+- `prismata_hash` covers everything that affects the rest of the game, including card IDs, the turn number and a half-finished target ability.
+- `prismata_apply_action` is safe to call with text from another player. It rejects malformed text and card IDs that don't exist, then checks `isLegal`.
+- It accepts any legal action for the active player, whoever sent it. Phase 5 must check that a friend only sends actions for their own side.
+- Engine bugs fixed along the way:
+  - `Random::Seed` gave different numbers the first time it was used, so the same seed could give different cards.
+  - Shift-clicking an ability that creates cards read freed memory.
+  - A player could undo the opponent's abilities, chills and breaches, or attack a frontline card that was already dead.
+- `node source/web/test.js` also sends random actions and undos to two engines and compares their hashes after each one.
 
 ## Phase 3: interface in the browser
 - Write the SFML replacement headers for the canvas. Load the images (about 16 MB) and font by URL.
@@ -62,5 +67,5 @@ This phase needs no networking, so it can ship before phase 5.
 ## Risks
 - The SFML replacement is the main unknown. Text placement and tinted images are the likeliest to look different.
 - The AI thinks for a fixed time, so it plays weaker on slower devices such as phones.
-- Replay is expected to give the same result in every browser because all of them run the same WebAssembly build, but this must be tested in phase 2.
+- Replay gives the same result in separate engines in Node. It should in every browser too, because all of them run the same WebAssembly build, but this still needs a test across browsers.
 - Without a TURN server, some players won't be able to connect.

@@ -279,6 +279,38 @@ const size_t CardData::getMemoryUsed() const
     return units + ids;
 }
 
+void CardData::addToHash(Hash & hash) const
+{
+    // cards that aren't in play matter only because new cards reuse their IDs
+    hash.add(m_allCards.size());
+    for (const Card & card : m_allCards)
+    {
+        hash.add(card.isInPlay());
+        if (card.isInPlay())
+        {
+            card.addToHash(hash);
+        }
+    }
+
+    for (PlayerID p(0); p < 2; ++p)
+    {
+        hash.add(m_liveCardIDs[p]);
+        hash.add(m_killedCardIDs[p]);
+    }
+
+    hash.add(numCardsBuyable());
+    for (CardID i(0); i < numCardsBuyable(); ++i)
+    {
+        const CardBuyable & cardBuyable = getCardBuyableByIndex(i);
+        hash.add(cardBuyable.getType().getID());
+        for (PlayerID p(0); p < 2; ++p)
+        {
+            hash.add(cardBuyable.getMaxSupply(p));
+            hash.add(cardBuyable.getSupplyRemaining(p));
+        }
+    }
+}
+
 void CardData::removeKilledCards()
 {
     for (PlayerID p(0); p < 2; ++p)

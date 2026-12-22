@@ -3,6 +3,7 @@
 #include "Common.h"
 #include "Card.h"
 #include "CardBuyableData.h"
+#include "Hash.h"
 
 namespace Prismata
 {
@@ -64,6 +65,7 @@ public:
     void                    removeKilledCardByID(const CardID cardID);
     void                    validateUnitArrays();
     const   size_t          getMemoryUsed() const;
+    void                    addToHash(Hash & hash) const;
 };
 
 }

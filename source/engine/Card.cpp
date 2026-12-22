@@ -986,3 +986,28 @@ const std::string Card::toJSONString(bool formatted) const
 
     return ss.str();
 }
+
+void Card::addToHash(Hash & hash) const
+{
+    hash.add(m_type.getID());
+    hash.add(m_id);
+    hash.add(m_targetID);
+    hash.add(m_player);
+    hash.add(m_currentHealth);
+    hash.add(m_currentChill);
+    hash.add(m_damageTaken);
+    hash.add(m_constructionTime);
+    hash.add(m_currentDelay);
+    hash.add(m_lifespan);
+    hash.add(m_currentCharges);
+    hash.add(m_status);
+    hash.add(m_aliveStatus);
+    hash.add(m_causeOfDeath);
+    hash.add(m_hasTarget);
+    hash.add(m_dead);
+    hash.add(m_sellable);
+    hash.add(m_wasBreached);
+    hash.add(m_abilityUsedThisTurn);
+    hash.add(m_killedCardIDs);
+    hash.add(m_createdCardIDs);
+}

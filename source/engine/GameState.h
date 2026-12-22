@@ -105,6 +105,12 @@ public:
     const CardIDVector &    getKilledCardIDs(const PlayerID player)                               const;
     Action                  getClickAction(const Card & card)                                       const;
     
+    // whether a card with this ID is alive or was killed this turn
+    bool                    hasCard(const CardID id)                                                const;
+
+    // covers everything that affects the rest of the game, including card IDs
+    uint64_t                getHash()                                                               const;
+
     std::string             getStateString()                                                        const;
     std::string             toJSONString()                                                          const;
     const size_t            getMemoryUsed()                                                         const;

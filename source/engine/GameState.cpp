@@ -1,5 +1,6 @@
 #include "GameState.h"
 #include "Random.h"
+#include "Hash.h"
 #include <set>
 
 using namespace Prismata;
@@ -435,6 +436,11 @@ bool GameState::isLegal(const Action & action) const
         }
         case ActionTypes::WIPEOUT:
         {
+            if (getCardByID(action.getID()).getPlayer() == player)
+            {
+                return false;
+            }
+
             if (!getCardByID(action.getID()).canBlock())
             {
                 return false;
@@ -459,6 +465,11 @@ bool GameState::isLegal(const Action & action) const
             if (isTargetAbilityCardClicked() && (action.getID() == m_targetAbilityCardID))
             {
                 return true;
+            }
+
+            if (card.getPlayer() != player)
+            {
+                return false;
             }
 
             if (card.isDead() && (!card.isInPlay() || !card.selfKilled()))
@@ -504,6 +515,23 @@ bool GameState::isLegal(const Action & action) const
                 return false;
             }
 
+            if (card.getPlayer() == player)
+            {
+                return false;
+            }
+
+            // undoing a chill in the breach phase returns to the action phase, which is
+            // only needed when the chill is stopping this card from being breached
+            if (getActivePhase() == Phases::Breach)
+            {
+                return card.isFrozen() && !canBreachFrozenCard();
+            }
+
+            if (getActivePhase() != Phases::Action)
+            {
+                return false;
+            }
+
             return true;
         }
         case ActionTypes::ASSIGN_BLOCKER:
@@ -521,6 +549,11 @@ bool GameState::isLegal(const Action & action) const
             }
 
             if (player == target.getPlayer())
+            {
+                return false;
+            }
+
+            if (target.isDead())
             {
                 return false;
             }
@@ -580,6 +613,11 @@ bool GameState::isLegal(const Action & action) const
                 return false;
             }
 
+            if (card.getPlayer() == player)
+            {
+                return false;
+            }
+
             if (!card.wasBreached())
             {
                 return false;
@@ -632,6 +670,7 @@ bool GameState::doAction(const Action & action)
                         
             Action currentAction(action);
             const Card & card = getCardByID(currentAction.getID());
+            const CardType cardType = card.getType(); // running the script can create cards, which invalidates the reference
             bool legalShiftActionFound = false;
             size_t lastShiftCardChecked = 0;
 
@@ -662,7 +701,7 @@ bool GameState::doAction(const Action & action)
                     while (lastShiftCardChecked < numCards(currentAction.getPlayer()))
                     {
                         const Card & newCard = getCardByID(getCardIDs(currentAction.getPlayer())[lastShiftCardChecked]);
-                        if (newCard.getType() != card.getType())
+                        if (newCard.getType() != cardType)
                         {
                             lastShiftCardChecked++;
                             continue;
@@ -2293,6 +2332,48 @@ const CardIDVector & GameState::getCardIDs(const PlayerID player) const
 const CardIDVector & GameState::getKilledCardIDs(const PlayerID player) const
 {
     return m_cards.getKilledCardIDs(player);
+}
+
+bool GameState::hasCard(const CardID id) const
+{
+    for (PlayerID p(0); p < 2; ++p)
+    {
+        const CardIDVector & live = getCardIDs(p);
+        const CardIDVector & killed = getKilledCardIDs(p);
+
+        if (std::find(live.begin(), live.end(), id) != live.end() || std::find(killed.begin(), killed.end(), id) != killed.end())
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+uint64_t GameState::getHash() const
+{
+    Hash hash;
+
+    m_cards.addToHash(hash);
+
+    for (PlayerID p(0); p < 2; ++p)
+    {
+        for (size_t r(0); r < Resources::NumTypes; ++r)
+        {
+            hash.add(getResources(p).amountOf(r));
+        }
+    }
+
+    hash.add(m_turnNumber);
+    hash.add(m_activePlayer);
+    hash.add(m_activePhase);
+    hash.add(m_lastCardBoughtID);
+    hash.add(m_targetAbilityCardID);
+    hash.add(m_targetAbilityCardClicked);
+    hash.add(m_gameOver);
+    hash.add(m_canBreachFrozenCard);
+
+    return hash.get();
 }
 
 std::string GameState::toJSONString() const

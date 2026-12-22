@@ -41,9 +41,10 @@ namespace Random
 {
     void Seed(uint64_t seed)
     {
+        // the calling thread's numbers must depend only on the seed, not on earlier use or the thread's ID
+        engine().seed(mixSeed(seed));
         g_baseSeed.store(seed, std::memory_order_relaxed);
         g_seedSequence.store(0, std::memory_order_relaxed);
-        engine().seed(nextThreadSeed());
     }
 
     size_t Int(size_t exclusiveMax)
