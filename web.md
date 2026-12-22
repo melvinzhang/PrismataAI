@@ -47,24 +47,29 @@
 - If the game changes while the AI is thinking, its move is dropped and the worker is replaced, because a search can't be interrupted.
 - The AI menu (Enter) uses the same worker. Phase 5 should decide whether it is allowed against a friend.
 
-## Phase 5: play a friend by link
-- Signaling through Trystero or PeerJS (no server of our own), or a small Cloudflare Worker later.
-- A public STUN server, plus a TURN relay (Cloudflare or metered.ca) for strict NATs.
-- One reliable, ordered data channel.
-- Messages: `init` (seed, state name, actions so far, who plays which side), `action`, `undo`, `hash` (end of turn), `resync`.
-- On an invalid action or a hash mismatch, the host resends `init`. The same happens on reconnect.
-- Undo works only during your own turn, and only for actions made in that turn.
-- The host's browser holds the game. Save it in local storage so a page refresh doesn't lose it.
-- Room IDs must be long and random. A room takes one guest, and further visitors are told it is full.
-- Both sides must run the same build. Send a build ID in `init` and ask the guest to refresh if it differs.
+## Phase 5: play a friend by link - done
+- Choose "A friend, by link" on the start screen and send the link. `source/web/link.js` has the protocol, described at the top.
+- Trystero connects the players. It finds the other player through public Nostr relays, which only see encrypted connection details. The game itself goes directly between the browsers. It is only loaded for games against a friend.
+- `source/web/vendor/trystero.js` is a fixed version, so building doesn't need npm. `trystero.txt` says how to update it.
+- The link has a random room ID and the host's ID. Trystero verifies IDs, so nobody else can act as the host.
+- The host's browser holds the game and saves it in local storage. Either player can refresh, and the host can return with the back button. Games are kept for 30 days.
+- Each side checks what it receives: the right player, legal, and leading to the same state hash. If not, the host sends the whole game again.
+- A room has one guest. Others are told it is full, but can take the seat once the guest has left.
+- Both sides must have the same `prismata.wasm`, compared by its hash. Increase `PROTOCOL` in `link.js` when the messages change.
+- Undo only works during your own turn, and the AI menu is turned off.
+- The board is covered while the players aren't connected.
+- Browsers only allow this on https addresses and on localhost.
+- Games against the AI are saved too, and continue after a refresh.
 
 ## Phase 6: hosting and polish
 - Static hosting (Cloudflare Pages or Netlify). The link only works for a friend once the site is hosted.
-- Lobby screen: create room, copy link, waiting and connected states, disconnect notice.
+- A TURN relay (Cloudflare or metered.ca) for strict networks, passed as `turnConfig` in `joinRoom`. Its passwords should be short-lived, which needs a small server function.
+- Show the licenses in `vendor/trystero.txt` along with the others.
 - The license is CC BY-NC-SA: keep the site non-commercial, and show the attribution and license.
 - `Consolas.ttf` is a Microsoft font. Replace it with a freely licensed one of the same width (such as Inconsolata) before hosting the site publicly.
 - Optional: touch and small-screen layout, turn timer, chat, rematch.
 
 ## Risks
 - The AI thinks for a fixed time, so it plays weaker on slower devices such as phones.
-- Without a TURN server, some players won't be able to connect.
+- Without a TURN server, some players won't be able to connect: about 10-15% of networks, according to Trystero.
+- The public Nostr relays are run by volunteers. Trystero uses 5 at once, from a built-in list that can go out of date.

@@ -25,7 +25,11 @@
     dialog form { display: grid; gap: 14px; }
     dialog h1 { margin: 0; font-size: 24px; }
     dialog label { display: grid; gap: 4px; }
-    select { min-height: 36px; padding: 0 8px; border: 1px solid #555; border-radius: 4px; background: #222; color: inherit; font: inherit; }
+    #link p { margin: 0 0 14px; font-size: 16px; }
+    #link-share { display: flex; gap: 6px; margin-bottom: 14px; }
+    #link-url { flex: 1; min-width: 0; }
+    [hidden] { display: none !important; }
+    select, input { min-height: 36px; padding: 0 8px; border: 1px solid #555; border-radius: 4px; background: #222; color: inherit; font: inherit; }
     select:disabled { opacity: .5; }
     :focus-visible { outline: 2px solid #4a90e2; outline-offset: 2px; }
 </style>
@@ -39,7 +43,7 @@
     <button data-key="1">Switch units<kbd>Tab</kbd></button>
     <button data-key="20">Card info<kbd>M</kbd></button>
     <button data-key="31">Attack/defense<kbd>X</kbd></button>
-    <button data-key="3">AI move<kbd>Enter</kbd></button>
+    <button data-key="3" id="ai-move">AI move<kbd>Enter</kbd></button>
     <button id="menu">Menu<kbd>Esc</kbd></button>
 </nav>
 <div id="thinking" role="status"></div>
@@ -54,6 +58,7 @@
                 <option value="ExpertAI">AI: hard (thinks for up to 1 second)</option>
                 <option value="HardAI">AI: harder (up to 3 seconds)</option>
                 <option value="HardestAI">AI: hardest (up to 7 seconds)</option>
+                <option value="friend">A friend, by link</option>
                 <option value="">None: I play both sides</option>
             </select>
         </label>
@@ -71,7 +76,16 @@
         <button type="button" id="resume" hidden>Back to the game</button>
     </form>
 </dialog>
+<dialog id="link" aria-label="Playing a friend">
+    <p id="link-text" role="status"></p>
+    <div id="link-share">
+        <input id="link-url" readonly aria-label="Link for your friend">
+        <button class="main" id="link-copy">Copy</button>
+    </div>
+    <button id="link-menu">Menu</button>
+</dialog>
 <script src="prismata.js"></script>
 <script src="main.js"></script>
+<script src="link.js"></script>
 </body>
 </html>
