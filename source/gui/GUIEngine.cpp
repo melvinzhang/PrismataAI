@@ -3,14 +3,15 @@
 
 #include "Prismata.h"
 #include "GUIState_Menu.h"
-#include "GUIState_Menu.h"
+#include "GUIState_Play.h"
 
 #include <fstream>
 #include <iostream>
 
 using namespace Prismata;
 
-GUIEngine::GUIEngine()
+GUIEngine::GUIEngine(GameSession & session)
+    : m_session(session)
 {
     init();
 }
@@ -98,6 +99,20 @@ void GUIEngine::pushState(std::shared_ptr<GUIState> state)
 void GUIEngine::popState()
 {
     m_popStates++;
+}
+
+void GUIEngine::showGame(bool playerOneLocal, bool playerTwoLocal)
+{
+    // keep only the menu, which is always the first state
+    m_statesToPush.resize(m_states.empty() ? 1 : 0);
+    m_popStates = m_states.empty() ? 0 : m_states.size() - 1;
+
+    pushState(std::make_shared<GUIState_Play>(*this, playerOneLocal, playerTwoLocal));
+}
+
+GameSession & GUIEngine::session()
+{
+    return m_session;
 }
 
 void GUIEngine::onFrame()

@@ -71,11 +71,22 @@ target_include_directories(Prismata_AI PUBLIC
 )
 
 if(EMSCRIPTEN)
+    # the desktop GUI, with source/web/sfml in place of SFML
+    file(GLOB PRISMATA_WEB_SOURCES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/gui/*.cpp"
+    )
+    list(REMOVE_ITEM PRISMATA_WEB_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/source/gui/main.cpp")
+
     add_executable(Prismata_Web
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/web/WebGame.cpp"
+        ${PRISMATA_WEB_SOURCES}
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/web/sfml.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/source/web/bindings.cpp"
     )
     target_link_libraries(Prismata_Web PRIVATE Prismata_AI Prismata_Engine)
+    target_include_directories(Prismata_Web PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/gui"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/web/sfml"
+    )
     set_target_properties(Prismata_Web PROPERTIES
         OUTPUT_NAME prismata
         LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/config/cardLibrary.jso;${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/config/config.txt;${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/states/JSONState_Example.txt"
@@ -91,6 +102,14 @@ if(EMSCRIPTEN)
         "SHELL:--embed-file \"${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/config@/asset/config\""
         "SHELL:--embed-file \"${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/states@/asset/states\""
     )
+
+    # the rest of the site, next to prismata.js
+    add_custom_target(Prismata_Web_Files ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/source/web/index.html" "${CMAKE_BINARY_DIR}/web/"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/images" "${CMAKE_BINARY_DIR}/web/asset/images"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/fonts" "${CMAKE_BINARY_DIR}/web/asset/fonts"
+    )
+    add_dependencies(Prismata_Web Prismata_Web_Files)
 
     # the remaining targets are native only
     return()

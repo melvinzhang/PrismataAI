@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prismata</title>
+<link rel="icon" href="asset/images/icons/resource/A.png">
+<style>
+    :root { color-scheme: dark; --bar: 48px; }
+    body { margin: 0; height: 100dvh; display: flex; flex-direction: column; align-items: center; background: #000; color: #ddd; font: 14px system-ui, sans-serif; }
+    canvas { width: min(100vw, calc((100dvh - var(--bar)) * 16 / 9)); aspect-ratio: 16 / 9; outline: none; touch-action: none; }
+    nav { box-sizing: border-box; min-height: var(--bar); padding: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    button { padding: 0 12px; min-height: 36px; border: 1px solid #555; border-radius: 4px; background: #222; color: inherit; font: inherit; cursor: pointer; }
+    button:hover { background: #333; }
+    button.main { background: #1d5fa8; border-color: #4a90e2; }
+    kbd { margin-left: 4px; font: 11px monospace; opacity: .6; }
+    @media (max-width: 1000px) { kbd { display: none; } nav { gap: 4px; } button { padding: 0 8px; font-size: 12px; } }
+    #message { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+    #message:empty { display: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Game board"></canvas>
+<nav aria-label="Game controls">
+    <button class="main" data-key="2">End phase<kbd>Space</kbd></button>
+    <button data-key="33">Undo<kbd>Z</kbd></button>
+    <button data-key="24">Tap drones<kbd>Q</kbd></button>
+    <button data-key="1">Switch units<kbd>Tab</kbd></button>
+    <button data-key="20">Card info<kbd>M</kbd></button>
+    <button data-key="31">Attack/defense<kbd>X</kbd></button>
+    <button data-key="3">AI move<kbd>Enter</kbd></button>
+    <button data-key="0">Menu<kbd>Esc</kbd></button>
+</nav>
+<div id="message" role="status">Loading…</div>
+<script src="prismata.js"></script>
+<script>
+    const canvas = document.getElementById('canvas');
+    const message = document.getElementById('message');
+    const fail = e => { console.error(e); message.textContent = 'Something went wrong. Reload the page to try again.'; };
+    window.addEventListener('error', e => fail(e.error ?? e.message));
+
+    createPrismata({ canvas, print() {}, printErr: text => console.warn(text) }).then(game => {
+        window.prismata = game;
+        game._prismata_init();
+        game._prismata_gui_start();
+        message.textContent = '';
+        canvas.focus();
+
+        // the numbers are positions in sf::Keyboard::Key
+        for (const button of document.querySelectorAll('[data-key]')) {
+            button.addEventListener('click', e => {
+                game._sfml_push_event(0, Number(button.dataset.key), 0, 0, e.shiftKey);
+                canvas.focus(); // so that keys go to the game again
+            });
+        }
+    }).catch(fail);
+</script>
+</body>
+</html>

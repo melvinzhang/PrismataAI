@@ -31,7 +31,7 @@ public:
     const sf::Vector2f & pos() const;
     const bool           isClicked(int x, int y) const;
 
-    void    draw(const int layer, const GameState & state);
+    void    draw(const int layer, const GameState & state, const PlayerID bottomPlayer);
     void    setPosition(const sf::Vector2f & pos);
     Action  onClick(const int & player, const int & phase);
 };

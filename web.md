@@ -14,7 +14,7 @@
 ## Phase 1: engine and AI in WebAssembly (no graphics) - done
 - Install Emscripten (`apt install emscripten`), then `./build_web.sh` writes `prismata.js` and `prismata.wasm` to `build/cmake-web/web`. Single-threaded, with C++ exceptions on because the searches throw to stop at a time or node limit.
 - The config and starting states are embedded in the wasm file.
-- `source/web/WebGame` holds a game (seed, state name, actions, undo). `source/web/bindings.cpp` is the API JavaScript calls: new game, apply action, undo, get AI move.
+- `source/ai/GameSession` holds a game (seed, state name, actions, undo). `source/web/bindings.cpp` is the API JavaScript calls: new game, apply action, undo, get AI move.
 - `RootParallelAI` runs its searches one after another on the web and splits its time limit between them.
 - `node source/web/test.js` plays full AI vs AI games and replays each one in a fresh engine.
 - Search speed is about the same as the native build. The AI can pick a different one of several equivalent cards than the native build does, because `std::sort` orders ties differently. This doesn't affect replay between browsers, which all run the same wasm file.
@@ -30,13 +30,13 @@
   - A player could undo the opponent's abilities, chills and breaches, or attack a frontline card that was already dead.
 - `node source/web/test.js` also sends random actions and undos to two engines and compares their hashes after each one.
 
-## Phase 3: interface in the browser
-- Write the SFML replacement headers for the canvas. Load the images (about 16 MB) and font by URL.
-- Let the browser drive the game loop: `GUIEngine::run()` becomes `emscripten_set_main_loop`.
-- Replace the `sleep_for` pause in `doGUIAction` with a queue that plays one action at a time on a timer.
-- Add a setting for which players are local. Ignore input when it isn't a local player's turn, and flip the board so the local player is at the bottom.
-- Show the winner when the game ends. The GUI doesn't check `isGameOver()` today.
-- Add on-screen buttons for end phase, undo, tap drones and switching the buy pane. These are keyboard-only today.
+## Phase 3: interface in the browser - done
+- Run `./build_web.sh`, then `python3 -m http.server -d build/cmake-web/web` and open http://localhost:8000. That folder is the whole site.
+- `source/web/sfml` holds the replacement for the parts of SFML that `source/gui` uses, drawing to a canvas. The desktop and web versions share all the GUI code. Images load the first time they are drawn.
+- The board is always 1600x900 and scaled to fit the page. The buttons in `index.html` send the same key presses as the keyboard.
+- `prismata_gui_show_game(playerOneLocal, playerTwoLocal)` shows the current game. The GUI ignores input during a turn that isn't local, and draws the local player at the bottom. The other player's actions go in through `prismata_apply_action`, and the GUI picks them up on the next frame.
+- AI moves from the AI menu play one action at a time on a timer. Computing the move still freezes the page, until phase 4 moves it to a worker.
+- The GUI shows the winner, and numbers above 20, which used to be shown wrong or crash.
 
 ## Phase 4: play against the AI
 - Start screen: choose the starting state, difficulty and who goes first.
@@ -62,10 +62,9 @@ This phase needs no networking, so it can ship before phase 5.
 - Static hosting (Cloudflare Pages or Netlify). The link only works for a friend once the site is hosted.
 - Lobby screen: create room, copy link, waiting and connected states, disconnect notice.
 - The license is CC BY-NC-SA: keep the site non-commercial, and show the attribution and license.
+- `Consolas.ttf` is a Microsoft font. Replace it with a freely licensed one of the same width (such as Inconsolata) before hosting the site publicly.
 - Optional: touch and small-screen layout, turn timer, chat, rematch.
 
 ## Risks
-- The SFML replacement is the main unknown. Text placement and tinted images are the likeliest to look different.
 - The AI thinks for a fixed time, so it plays weaker on slower devices such as phones.
-- Replay gives the same result in separate engines in Node. It should in every browser too, because all of them run the same WebAssembly build, but this still needs a test across browsers.
 - Without a TURN server, some players won't be able to connect.

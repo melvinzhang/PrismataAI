@@ -1,7 +1,8 @@
 // The functions JavaScript can call. Call prismata_init once before the others.
 // Returned strings stay valid until the next call that returns a string.
 
-#include "WebGame.h"
+#include "GameSession.h"
+#include "GUIEngine.h"
 
 #include <cstdio>
 #include <emscripten/emscripten.h>
@@ -10,7 +11,8 @@ using namespace Prismata;
 
 namespace
 {
-    WebGame     g_game;
+    GameSession g_game;
+    GUIEngine * g_gui = nullptr;
     std::string g_result;
 
     const char * result(const std::string & str)
@@ -35,7 +37,7 @@ extern "C"
 {
     EMSCRIPTEN_KEEPALIVE void prismata_init()
     {
-        WebGame::LoadConfig();
+        GameSession::LoadConfig();
     }
 
     EMSCRIPTEN_KEEPALIVE const char * prismata_state_names()
@@ -63,7 +65,7 @@ extern "C"
     EMSCRIPTEN_KEEPALIVE bool prismata_apply_action(const char * text)
     {
         Action action;
-        return WebGame::actionFromString(text, action) && g_game.applyAction(action);
+        return GameSession::actionFromString(text, action) && g_game.applyAction(action);
     }
 
     EMSCRIPTEN_KEEPALIVE bool prismata_undo()
@@ -71,7 +73,7 @@ extern "C"
         return g_game.undo();
     }
 
-    // one action per line, in the format of WebGame::actionToString. The move isn't applied.
+    // one action per line, in the format of GameSession::actionToString. The move isn't applied.
     EMSCRIPTEN_KEEPALIVE const char * prismata_ai_move(const char * playerName)
     {
         Move move;
@@ -80,7 +82,7 @@ extern "C"
         std::vector<std::string> actions;
         for (size_t a(0); a < move.size(); ++a)
         {
-            actions.push_back(WebGame::actionToString(move.getAction(a)));
+            actions.push_back(GameSession::actionToString(move.getAction(a)));
         }
 
         return lines(actions);
@@ -92,7 +94,7 @@ extern "C"
         std::vector<std::string> actions;
         for (const auto & action : g_game.getActions())
         {
-            actions.push_back(WebGame::actionToString(action));
+            actions.push_back(GameSession::actionToString(action));
         }
 
         return lines(actions);
@@ -111,6 +113,22 @@ extern "C"
     EMSCRIPTEN_KEEPALIVE int  prismata_turn_number()    { return g_game.getState().getTurnNumber(); }
     EMSCRIPTEN_KEEPALIVE bool prismata_is_game_over()   { return g_game.getState().isGameOver(); }
     EMSCRIPTEN_KEEPALIVE int  prismata_winner()         { return g_game.getState().winner(); }
+
+    // draws the menu on Module.canvas and starts handling input. Only for web pages.
+    EMSCRIPTEN_KEEPALIVE void prismata_gui_start()
+    {
+        if (!g_gui)
+        {
+            g_gui = new GUIEngine(g_game);
+            emscripten_set_main_loop([]() { g_gui->onFrame(); }, 0, false);
+        }
+    }
+
+    // shows the current game. Players that aren't local are controlled with prismata_apply_action.
+    EMSCRIPTEN_KEEPALIVE void prismata_gui_show_game(bool playerOneLocal, bool playerTwoLocal)
+    {
+        g_gui->showGame(playerOneLocal, playerTwoLocal);
+    }
 
     // for display and debugging. It can't restore a game: it has no card IDs or turn number.
     EMSCRIPTEN_KEEPALIVE const char * prismata_state_json()

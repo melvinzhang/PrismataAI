@@ -1,10 +1,11 @@
 #include "GUIState_Menu.h"
-#include "GUIState_Play.h"
 
 #include "Prismata.h"
 #include "PrismataAI.h"
 #include "Assets.h"
 #include "GUIEngine.h"
+
+#include <random>
 
 using namespace Prismata;
 
@@ -33,6 +34,20 @@ void GUIState_Menu::onFrame()
     sRender();
 }
 
+void GUIState_Menu::startGame()
+{
+    if (m_game.session().newGame(std::random_device{}(), m_menuStrings[m_selectedMenuIndex]))
+    {
+        m_game.showGame(true, true);
+    }
+}
+
+sf::Vector2f GUIState_Menu::itemPosition(size_t index) const
+{
+    const size_t itemsPerColumn = 38;
+    return sf::Vector2f(32.0f + (float)(index/itemsPerColumn)*450, 50.0f + (index%itemsPerColumn) * (float)m_menuText.getCharacterSize()+2);
+}
+
 void GUIState_Menu::sUserInput()
 {
     while (const auto event = m_game.window().pollEvent())
@@ -47,11 +62,13 @@ void GUIState_Menu::sUserInput()
         {
             switch (keyPressed->code)
             {
+#ifndef __EMSCRIPTEN__ // there is nothing to quit to on a web page
                 case sf::Keyboard::Key::Escape: 
                 { 
                     m_game.quit(); 
                     break; 
                 }
+#endif
                 case sf::Keyboard::Key::W: 
                 case sf::Keyboard::Key::Up:
                 {
@@ -68,11 +85,26 @@ void GUIState_Menu::sUserInput()
                 case sf::Keyboard::Key::D: 
                 case sf::Keyboard::Key::Enter:
                 { 
-                    auto & stateName = m_menuStrings[m_selectedMenuIndex];
-                    m_game.pushState(std::make_shared<GUIState_Play>(m_game, AIParameters::Instance().getState(stateName)));
+                    startGame();
                     break; 
                 }
                 default: break;
+            }
+        }
+
+        // clicking a menu item starts it
+        if (const auto * mouseButton = event->getIf<sf::Event::MouseButtonPressed>())
+        {
+            for (size_t i(0); i < m_menuStrings.size(); ++i)
+            {
+                const sf::Vector2f pos = itemPosition(i);
+                const sf::Vector2f mouse(mouseButton->position);
+                if (mouse.x >= pos.x && mouse.x < pos.x + 418 && mouse.y >= pos.y && mouse.y < pos.y + m_menuText.getCharacterSize())
+                {
+                    m_selectedMenuIndex = i;
+                    startGame();
+                    break;
+                }
             }
         }
     }
@@ -92,20 +124,19 @@ void GUIState_Menu::sRender()
     m_game.window().draw(m_menuText);
     
     m_menuText.setCharacterSize(32);
-    const int filesPerLine = 38;
     // draw all of the menu options
     for (size_t i = 0; i < m_menuStrings.size(); i++)
     {
         m_menuText.setString(m_menuStrings[i]);
         m_menuText.setFillColor(i == m_selectedMenuIndex ? sf::Color::Yellow : sf::Color(127, 127, 127));
-        m_menuText.setPosition(sf::Vector2f(32.0f + (float)(i/filesPerLine)*450, 50.0f + (i%filesPerLine) * (float)m_menuText.getCharacterSize()+2));
+        m_menuText.setPosition(itemPosition(i));
         m_game.window().draw(m_menuText);
     }
 
     // draw the controls in the bottom-left
     m_menuText.setCharacterSize(32);
     m_menuText.setFillColor(sf::Color::Yellow);
-    m_menuText.setString("up: w/up   down: s/down   run: d/enter   back: esc");
+    m_menuText.setString("up: w/up   down: s/down   run: d/enter/click   back: esc");
     m_menuText.setPosition(sf::Vector2f(15, m_game.window().getSize().y - 50));
     m_game.window().draw(m_menuText);
 

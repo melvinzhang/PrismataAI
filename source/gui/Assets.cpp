@@ -32,6 +32,11 @@ void Assets::addTexture(const std::string & textureName, const std::string & pat
     }
 }
 
+bool Assets::hasTexture(const std::string & textureName) const
+{
+    return m_textureMap.find(textureName) != m_textureMap.end();
+}
+
 const sf::Texture & Assets::getTexture(const std::string & textureName) const
 {
     return m_textureMap.at(textureName);

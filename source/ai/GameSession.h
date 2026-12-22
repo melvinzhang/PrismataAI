@@ -12,7 +12,7 @@ namespace Prismata
 {
 
 // A game that can be rebuilt from its seed, starting state name and list of actions
-class WebGame
+class GameSession
 {
     GameState               m_state;
     std::vector<GameState>  m_history;  // state before each action in m_actions

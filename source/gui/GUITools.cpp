@@ -17,6 +17,21 @@ namespace GUITools
 
     void DrawTexturedRect(sf::Vector2f tl, sf::Vector2f size, const std::string & tex, sf::Color color, sf::RenderWindow * window)
     {
+        // there are only number textures up to 20 and charge textures up to 3
+        if (!Assets::Instance().hasTexture(tex))
+        {
+            if (tex.find("TexStatusCharge") == 0)
+            {
+                DrawTexturedRect(tl, size, "TexStatusCharge3", color, window);
+            }
+            else
+            {
+                DrawString(tl, tex, color, window, (int)(size.y * 0.8f));
+            }
+
+            return;
+        }
+
         sf::RectangleShape rect;
         rect.setPosition(tl);
         rect.setSize(size);
@@ -65,7 +80,7 @@ namespace GUITools
             if (drawZeros || (!drawZeros && resource.amountOf(m) > 0))
             {
                 DrawTexturedRect(origin + iconDiff, iconSize, ManaStrings[m], white, window); 
-                DrawTexturedRect(origin + iconDiff + diffSize + sf::Vector2f(12, 12), numberSize + diffSize, std::to_string(resource.amountOf(m)%21), white, window); 
+                DrawTexturedRect(origin + iconDiff + diffSize + sf::Vector2f(12, 12), numberSize + diffSize, std::to_string(resource.amountOf(m)), white, window); 
                 iconDiff = iconDiff + sf::Vector2f(iconSize.x + buffer.x, 0);
             }
         }
@@ -89,7 +104,7 @@ namespace GUITools
             if (drawZeros || (!drawZeros && cost.amountOf(m) > 0))
             {
                 GUITools::DrawTexturedRect(origin + iconDiff, iconSize, ManaStrings[m], white, window); 
-                GUITools::DrawTexturedRect(origin + iconDiff + diffSize, numberSize + diffSize, std::to_string((cost.amountOf(m)%21)), white, window); 
+                GUITools::DrawTexturedRect(origin + iconDiff + diffSize, numberSize + diffSize, std::to_string((cost.amountOf(m))), white, window); 
                 iconDiff = iconDiff + sf::Vector2f(iconSize.x + buffer.x, 0);
             }
         }
@@ -342,7 +357,7 @@ namespace GUITools
             if (drawZeros || (!drawZeros && give.amountOf(m) > 0))
             {
                 DrawTexturedRect(origin + iconDiff, iconSize, ManaStrings[m], sf::Color::White, window); 
-                DrawTexturedRect(origin + iconDiff + diffSize, numberSize, std::to_string(give.amountOf(m)%21), sf::Color::White, window); 
+                DrawTexturedRect(origin + iconDiff + diffSize, numberSize, std::to_string(give.amountOf(m)), sf::Color::White, window); 
 
                 if (script.hasResonate())
                 {
@@ -407,7 +422,7 @@ namespace GUITools
             if (drawZeros || (!drawZeros && cost.amountOf(m) > 0))
             {
                 DrawTexturedRect(origin + iconDiff, iconSize, ManaStrings[m], sf::Color::White, window); 
-                DrawTexturedRect(origin + iconDiff + diffSize, numberSize, std::to_string(cost.amountOf(m)%21), sf::Color::White, window); 
+                DrawTexturedRect(origin + iconDiff + diffSize, numberSize, std::to_string(cost.amountOf(m)), sf::Color::White, window); 
                 iconDiff = iconDiff + sf::Vector2f(iconSize.x + buffer.x, 0);
             }
         }

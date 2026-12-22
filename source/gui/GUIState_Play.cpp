@@ -10,17 +10,20 @@
 #include <sstream>
 #include <algorithm>
 #include <string>
-#include <thread>
 
 using namespace Prismata;
 
-GUIState_Play::GUIState_Play(GUIEngine & game, const GameState & state)
+namespace
+{
+    const double AIActionDelayMS = 200;
+}
+
+GUIState_Play::GUIState_Play(GUIEngine & game, bool playerOneLocal, bool playerTwoLocal)
     : GUIState(game)
     , m_text(Assets::Instance().getFont("Consolas"))
-    , m_currentState(state)
+    , m_currentState(game.session().getState())
+    , m_local{ playerOneLocal, playerTwoLocal }
 {
-    m_stateHistory.push_back(state);
-
     m_view.setWindowSize(Vec2(m_game.window().getSize().x, m_game.window().getSize().y));
     m_view.setView(m_game.window().getView());
         
@@ -40,6 +43,10 @@ void GUIState_Play::setState(const GameState & state)
     m_currentState = state;
     setGUICards();
     setCardPositions();
+
+    // these point into the lists that were just rebuilt
+    m_mouseOverCard = getClickedCard(m_mouseWorld.x, m_mouseWorld.y);
+    m_mouseOverCardBuyable = getClickedCardBuyable(m_mouseWorld.x, m_mouseWorld.y);
 }
 
 void GUIState_Play::loadPlayers()
@@ -57,7 +64,9 @@ void GUIState_Play::loadPlayers()
 void GUIState_Play::onFrame()
 {
     m_view.update();
-    setState(m_currentState);
+    doPendingAction();
+    // the session also changes when a player that isn't local acts
+    setState(m_game.session().getState());
     sRender(); 
     sUserInput();
     m_currentFrame++;
@@ -129,7 +138,7 @@ void GUIState_Play::setCardPositions()
     
     for (PlayerID player=0; player < 2; ++player)
     {
-        sf::Vector2f currentPos[3] = {origin[0][player], origin[1][player], origin[2][player]};
+        sf::Vector2f currentPos[3] = {origin[0][getSeat(player)], origin[1][getSeat(player)], origin[2][getSeat(player)]};
         bool first[3] = {true, true, true};
 
         for (CardID c(0); c<m_guiCards.size(); ++c)
@@ -156,7 +165,7 @@ void GUIState_Play::setCardPositions()
         float laneMids[3];
         for (int i=0; i < 3; ++i)
         {
-            laneMids[i] = origin[i][player].x + (currentPos[i].x - origin[i][player].x + CardSize.x)/2;
+            laneMids[i] = origin[i][getSeat(player)].x + (currentPos[i].x - origin[i][getSeat(player)].x + CardSize.x)/2;
         }
 
         for (CardID c(0); c < m_guiCards.size(); ++c)
@@ -183,41 +192,56 @@ void GUIState_Play::setCardPositions()
     }
 }
 
-void GUIState_Play::doGUIMove(const Move & move, int delayMS)
+bool GUIState_Play::isLocalTurn() const
 {
-    m_doingAIMove = true;
-
-    for (size_t i(0); i < move.size(); ++i)
-    {
-        const Action & action = move.getAction(i);
-
-        doGUIAction(action, delayMS);
-
-        if (delayMS > 0) { onFrame(); }
-    }
-
-    m_doingAIMove = false;
+    return m_local[m_currentState.getActivePlayer()];
 }
 
-void GUIState_Play::doGUIAction(const Action & action, int delayMS)
+PlayerID GUIState_Play::getSeat(const PlayerID player) const
 {
-    if (!m_currentState.isLegal(action)) { return; }
-    m_currentState.doAction(action);
-    setState(m_currentState);
-    m_stateHistory.push_back(m_currentState);
-    if (delayMS > 0) { std::this_thread::sleep_for(std::chrono::milliseconds(delayMS)); }
+    const bool flip = m_local[Players::Player_Two] && !m_local[Players::Player_One];
+    return flip ? 1 - player : player;
+}
+
+void GUIState_Play::doGUIMove(const Move & move)
+{
+    for (size_t i(0); i < move.size(); ++i)
+    {
+        m_pendingActions.push_back(move.getAction(i));
+    }
+
+    m_actionTimer.start();
+}
+
+void GUIState_Play::doPendingAction()
+{
+    if (m_pendingActions.empty() || m_actionTimer.getElapsedTimeInMilliSec() < AIActionDelayMS) { return; }
+
+    doGUIAction(m_pendingActions.front());
+    m_pendingActions.pop_front();
+    m_actionTimer.start();
+}
+
+void GUIState_Play::doGUIAction(const Action & action)
+{
+    if (isLocalTurn() && m_game.session().applyAction(action))
+    {
+        setState(m_game.session().getState());
+    }
 }
 
 void GUIState_Play::rewindToPreviousState()
 {
-    if (m_stateHistory.size() == 1) 
-    { 
-        std::cout << "Cannot rewind from starting state\n";
-        return; 
+    const auto & actions = m_game.session().getActions();
+
+    // a player can only take back their own actions, during their own turn
+    if (actions.empty() || !isLocalTurn() || !m_local[actions.back().getPlayer()])
+    {
+        return;
     }
 
-    m_stateHistory.pop_back();
-    setState(m_stateHistory.back());
+    m_game.session().undo();
+    setState(m_game.session().getState());
 }
 
 void GUIState_Play::endCurrentPhase()
@@ -248,11 +272,10 @@ void GUIState_Play::activateWorkers()
 void GUIState_Play::sUserInput()
 {
     // if an AI move is being carried out, don't allow any input
-    if (m_doingAIMove) { return; }
+    if (!m_pendingActions.empty()) { return; }
 
     int menuIndexChange = 0;
     PlayerID player = m_currentState.getActivePlayer();
-    bool shift = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift);
     while (const auto event = m_game.window().pollEvent())
     {
         // this event triggers when the window is closed
@@ -261,6 +284,7 @@ void GUIState_Play::sUserInput()
         // this event is triggered when a key is pressed
         if (const auto * keyPressed = event->getIf<sf::Event::KeyPressed>())
         {
+            bool shift = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift);
             switch (keyPressed->code)
             {
                 case sf::Keyboard::Key::Escape:  { m_game.popState(); break; }
@@ -351,8 +375,6 @@ void GUIState_Play::sUserInput()
         {
             auto world = m_view.windowToWorld(Vec2(mouseMove->position.x, mouseMove->position.y));
             m_mouseWorld = sf::Vector2f(world.x, world.y);
-            m_mouseOverCard = getClickedCard(world.x, world.y);
-            m_mouseOverCardBuyable = getClickedCardBuyable(world.x, world.y);
 
             // dragging with rmb
             if (m_drag.x != -1)
@@ -389,7 +411,8 @@ GUICard * GUIState_Play::getClickedCard(const int x, const int y)
     int maxCardLayer = -1;
     for (CardID c(0); c<m_guiCards.size(); ++c)
     {
-        if (m_guiCards[c].isClicked(x, y) && (!clicked || m_guiCards[c].getLayer() > maxCardLayer))
+        // later cards are drawn on top
+        if (m_guiCards[c].isClicked(x, y) && (!clicked || m_guiCards[c].getLayer() >= maxCardLayer))
         {
             clicked = &m_guiCards[c];
             maxCardLayer = m_guiCards[c].getLayer();
@@ -448,7 +471,7 @@ void GUIState_Play::drawInformation()
 
     for (PlayerID player=0; player<2; ++player)
     {
-        GUITools::DrawMana(m_currentState.getResources(player), origin[player], iconSize, numberSize, sf::Vector2f(10, 0), true, &m_game.window());
+        GUITools::DrawMana(m_currentState.getResources(player), origin[getSeat(player)], iconSize, numberSize, sf::Vector2f(10, 0), true, &m_game.window());
     }
 
     int phase = m_currentState.getActivePhase();
@@ -461,13 +484,13 @@ void GUIState_Play::drawInformation()
         HealthType attack = m_currentState.getAttack(player);
         if (phase == Phases::Defense)
         {
-            midPoint = midPoint + sf::Vector2f(0, player ? midPoint.y/2 : -midPoint.y/2);
+            midPoint = midPoint + sf::Vector2f(0, getSeat(player) ? midPoint.y/2 : -midPoint.y/2);
             attack = m_currentState.getAttack(m_currentState.getEnemy(player));
             GUITools::DrawTexturedRect(midPoint - sf::Vector2f(attackSize.x/2, attackSize.y/2), sf::Vector2f(attackSize.x, attackSize.y), "TexAttackBig", white, &m_game.window());
         }
         else
         {
-            midPoint = midPoint + sf::Vector2f(0, player ? -midPoint.y/2 : midPoint.y/2);
+            midPoint = midPoint + sf::Vector2f(0, getSeat(player) ? -midPoint.y/2 : midPoint.y/2);
             GUITools::DrawTexturedRect(midPoint - sf::Vector2f(attackSize.x/2, attackSize.y/2), sf::Vector2f(attackSize.x, attackSize.y), "TexAttackBigRed", white, &m_game.window());
         }
 
@@ -475,10 +498,18 @@ void GUIState_Play::drawInformation()
     }
 
     // print status message
-    sf::Vector2f space = m_currentState.getActivePlayer() != 0 ? sf::Vector2f(m_game.window().getSize().x/2 - 200, 8) : sf::Vector2f(m_game.window().getSize().x/2 - 200, m_game.window().getSize().y - 24);
+    sf::Vector2f space = getSeat(m_currentState.getActivePlayer()) != 0 ? sf::Vector2f(m_game.window().getSize().x/2 - 200, 8) : sf::Vector2f(m_game.window().getSize().x/2 - 200, m_game.window().getSize().y - 24);
     std::string status = "";
 
-    if (m_currentState.isLegal(Action(m_currentState.getActivePlayer(), ActionTypes::END_PHASE, 0)))
+    if (m_currentState.isGameOver())
+    {
+        status = "GAME OVER";
+    }
+    else if (!isLocalTurn())
+    {
+        status = "OPPONENT'S TURN";
+    }
+    else if (m_currentState.isLegal(Action(m_currentState.getActivePlayer(), ActionTypes::END_PHASE, 0)))
     {
         status = m_currentState.getActivePhase() == Phases::Action ? "ACTION PHASE - PRESS SPACE TO END PHASE" : "PRESS SPACE TO CONFIRM END PHASE";
     }
@@ -517,7 +548,7 @@ void GUIState_Play::drawInformation()
 
             ss << "Attack:  " << atk;
 
-            GUITools::DrawString(atkPos[p], ss.str(), sf::Color::White, &m_game.window(), 24);
+            GUITools::DrawString(atkPos[getSeat(p)], ss.str(), sf::Color::White, &m_game.window(), 24);
         }
     }
 
@@ -548,12 +579,12 @@ void GUIState_Play::drawCards()
     {
         if (m_drawBaseSetCards && CardTypes::IsBaseSet(m_guiCardsBuyable[i].getType()))
         {
-            m_guiCardsBuyable[i].draw(i, m_currentState);
+            m_guiCardsBuyable[i].draw(i, m_currentState, getSeat(0));
         }
 
         if (!m_drawBaseSetCards && !CardTypes::IsBaseSet(m_guiCardsBuyable[i].getType()))
         {
-            m_guiCardsBuyable[i].draw(i, m_currentState);
+            m_guiCardsBuyable[i].draw(i, m_currentState, getSeat(0));
         }
     }
 }
@@ -571,13 +602,13 @@ void GUIState_Play::drawDebugInfo()
         ss[p] << "Will Score : " << Eval::WillScoreSum(m_currentState, p) << "\n\n";
         ss[p] << m_aiDescription[p];
 
-        GUITools::DrawString(origins[p], ss[p].str(), sf::Color::White, &m_game.window());
+        GUITools::DrawString(origins[getSeat(p)], ss[p].str(), sf::Color::White, &m_game.window());
     }
 }
 
 void GUIState_Play::drawTargetAbility()
 {
-    if (m_currentState.isTargetAbilityCardClicked() && !m_doingAIMove)
+    if (m_currentState.isTargetAbilityCardClicked() && m_pendingActions.empty() && isLocalTurn())
     {   
         GUICard * targetAbilityCard = NULL;
 
@@ -618,9 +649,12 @@ void GUIState_Play::drawMouseOverPanes()
 
 void GUIState_Play::handleAIMenu()
 {
+    if (!m_drawAIMenu && (!isLocalTurn() || m_currentState.isGameOver())) { return; }
+
     // ai menu button clicked, so toggle it
     m_drawAIMenu = !m_drawAIMenu;
-    if (m_drawAIMenu) { return; }
+    // the selected name is set when the menu is drawn
+    if (m_drawAIMenu || m_selectedPlayerName[m_currentState.getActivePlayer()].empty()) { return; }
 
     // do ai move: get the PlayerPtr associated with the currently highlighted player
     PlayerPtr ptr = AIParameters::Instance().getPlayer(m_currentState.getActivePlayer(), m_selectedPlayerName[m_currentState.getActivePlayer()]);
@@ -637,7 +671,7 @@ void GUIState_Play::handleAIMenu()
     //const Move & convertedMove = AITools::GetMoveFromClickString(moveClickString, m_currentState.getActivePlayer(), m_currentState);
     //std::cout << AITools::GetClickString(convertedMove, m_currentState);
 
-    doGUIMove(move, 200);
+    doGUIMove(move);
 }
 
 void GUIState_Play::drawAIMenu()
@@ -653,7 +687,7 @@ void GUIState_Play::drawAIMenu()
     const PlayerID player(m_currentState.getActivePlayer());
     GUITools::DrawRect(pos, size, sf::Color(0, 0, 0, 230), &m_game.window());
     std::stringstream ss;
-    ss << "Select AI to Move for Player ID " << (int)m_currentState.getActivePlayer() << "  " << (player ? "(Top)" : "(Bottom)");
+    ss << "Select AI to Move for Player ID " << (int)m_currentState.getActivePlayer() << "  " << (getSeat(player) ? "(Top)" : "(Bottom)");
     GUITools::DrawString(pos + sf::Vector2f(25, 20), ss.str(), sf::Color::Yellow, &m_game.window(), fontSize);
 
     size_t index = 0;
@@ -681,6 +715,26 @@ void GUIState_Play::drawAIMenu()
     }
 }
 
+void GUIState_Play::drawWinner()
+{
+    if (!m_currentState.isGameOver()) { return; }
+
+    const PlayerID winner = m_currentState.winner();
+    std::string text = "DRAW";
+    if (winner < 2)
+    {
+        const bool hotSeat = m_local[0] == m_local[1];
+        text = hotSeat ? "PLAYER " + std::to_string(winner + 1) + " WINS" : (m_local[winner] ? "YOU WIN" : "YOU LOSE");
+    }
+
+    const auto windowSize = m_game.window().getSize();
+    const int fontSize = 64;
+    const sf::Vector2f textSize(text.size() * fontSize * 0.55f, fontSize * 1.2f); // Consolas is 0.55 as wide as high
+    const sf::Vector2f mid(windowSize.x/2 + 100, windowSize.y/2);
+    GUITools::DrawRect(mid - sf::Vector2f(textSize.x/2 + 40, textSize.y/2 + 20), textSize + sf::Vector2f(80, 40), sf::Color(0, 0, 0, 230), &m_game.window());
+    GUITools::DrawString(mid - sf::Vector2f(textSize.x/2, textSize.y/2), text, sf::Color::Yellow, &m_game.window(), fontSize);
+}
+
 // renders the scene
 void GUIState_Play::sRender()
 {
@@ -695,8 +749,8 @@ void GUIState_Play::sRender()
     drawAIMenu();
     drawDebugInfo();
     drawTargetAbility();
+    drawWinner();
     drawMouseOverPanes();
-    
 
     // swap the buffers and draw the frame
     m_game.window().display();

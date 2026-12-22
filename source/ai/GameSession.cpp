@@ -1,4 +1,4 @@
-#include "WebGame.h"
+#include "GameSession.h"
 #include "Random.h"
 
 #include <algorithm>
@@ -27,13 +27,13 @@ namespace
     }
 }
 
-void WebGame::LoadConfig()
+void GameSession::LoadConfig()
 {
     Prismata::InitFromCardLibrary("asset/config/cardLibrary.jso");
     AIParameters::Instance().parseFile("asset/config/config.txt");
 }
 
-bool WebGame::newGame(uint32_t seed, const std::string & stateName)
+bool GameSession::newGame(uint32_t seed, const std::string & stateName)
 {
     if (!contains(AIParameters::Instance().getStateNames(), stateName))
     {
@@ -50,9 +50,9 @@ bool WebGame::newGame(uint32_t seed, const std::string & stateName)
     return true;
 }
 
-bool WebGame::loadGame(uint32_t seed, const std::string & stateName, const std::string & actions)
+bool GameSession::loadGame(uint32_t seed, const std::string & stateName, const std::string & actions)
 {
-    WebGame game;
+    GameSession game;
     if (!game.newGame(seed, stateName))
     {
         return false;
@@ -73,7 +73,7 @@ bool WebGame::loadGame(uint32_t seed, const std::string & stateName, const std::
     return true;
 }
 
-bool WebGame::applyAction(const Action & action)
+bool GameSession::applyAction(const Action & action)
 {
     if (!m_started || m_state.isGameOver() || !cardsExist(m_state, action) || !m_state.isLegal(action))
     {
@@ -87,7 +87,7 @@ bool WebGame::applyAction(const Action & action)
     return true;
 }
 
-bool WebGame::undo()
+bool GameSession::undo()
 {
     if (m_history.empty())
     {
@@ -101,7 +101,7 @@ bool WebGame::undo()
     return true;
 }
 
-void WebGame::getAIMove(const std::string & playerName, Move & move) const
+void GameSession::getAIMove(const std::string & playerName, Move & move) const
 {
     move.clear();
 
@@ -113,12 +113,12 @@ void WebGame::getAIMove(const std::string & playerName, Move & move) const
     AIParameters::Instance().getPlayer(m_state.getActivePlayer(), playerName)->getMove(m_state, move);
 }
 
-std::string WebGame::actionToString(const Action & action)
+std::string GameSession::actionToString(const Action & action)
 {
     return action.toHistoryString() + (action.getShift() ? " 1" : " 0");
 }
 
-bool WebGame::actionFromString(const std::string & text, Action & action)
+bool GameSession::actionFromString(const std::string & text, Action & action)
 {
     // >> would turn "-1" into a large number
     if (text.find('-') != std::string::npos)
@@ -140,12 +140,12 @@ bool WebGame::actionFromString(const std::string & text, Action & action)
     return actionToString(action) == text;
 }
 
-const GameState & WebGame::getState() const
+const GameState & GameSession::getState() const
 {
     return m_state;
 }
 
-const std::vector<Action> & WebGame::getActions() const
+const std::vector<Action> & GameSession::getActions() const
 {
     return m_actions;
 }

@@ -68,7 +68,7 @@ const bool GUICardBuyable::isClicked(int x, int y) const
     return (x >= pos().x) && (x <= pos().x + BuyableCardSize.x) && (y >= pos().y) && (y <= pos().y + BuyableCardSize.y);
 }
 
-void GUICardBuyable::draw(const int layer, const GameState & state)
+void GUICardBuyable::draw(const int layer, const GameState & state, const PlayerID bottomPlayer)
 {
     if (m_pos == sf::Vector2f(-1,-1))
     {
@@ -118,8 +118,8 @@ void GUICardBuyable::draw(const int layer, const GameState & state)
     {
         if (supplyWidth > 0)
         {
-            bool g = m_cardBuyable->getSupplyRemaining(0) > s;
-            bool g2 = m_cardBuyable->getSupplyRemaining(1) > s;
+            bool g = m_cardBuyable->getSupplyRemaining(bottomPlayer) > s;
+            bool g2 = m_cardBuyable->getSupplyRemaining(state.getEnemy(bottomPlayer)) > s;
 
             sf::Vector2f startPos = supplyOrigin + sf::Vector2f(s*(supplyWidth + supplyBuffer.x), 0);
                 

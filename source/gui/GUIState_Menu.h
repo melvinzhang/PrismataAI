@@ -19,6 +19,8 @@ protected:
     
     void init(const std::string & menuConfig);
     void onFrame();
+    void startGame();
+    sf::Vector2f itemPosition(size_t index) const;
     void sUserInput();
     void sRender();
 

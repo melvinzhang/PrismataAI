@@ -5,11 +5,13 @@
 #include "WorldView.hpp"
 #include "GUICard.h"
 #include "GUICardBuyable.h"
+#include "Timer.h"
 
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
 #include <chrono>
 #include <iostream>
+#include <deque>
 #include <map>
 
 namespace Prismata
@@ -19,13 +21,14 @@ class GUIState_Play : public GUIState
     sf::Text m_text;
 
     GameState                   m_currentState;             // State that the GUI will be drawing
-    std::vector<GameState>      m_stateHistory;             // Stack of state history, push on doGUIAction
+    bool                        m_local[2];                 // Whether each player uses this GUI
     GUICard *                   m_mouseOverCard = nullptr;  // The card the mouse is over
     GUICardBuyable *            m_mouseOverCardBuyable = nullptr;  // The buyable card the mouse is over
     std::vector<GUICard>        m_guiCards;                 // Handles and draws each card in the state
     std::vector<GUICardBuyable> m_guiCardsBuyable;          // Handles and draws cardBuyable in the state
     bool                        m_drawBaseSetCards = true;  // Toggle drawing base set or dominion set
-    bool                        m_doingAIMove      = false; // whether AI move being beformed / animated
+    std::deque<Action>          m_pendingActions;           // AI move being animated, one action at a time
+    Timer                       m_actionTimer;              // time since the last action of the AI move
     bool                        m_drawAIMenu       = false; // Is the AI menu visible
     bool                        m_drawDebugInfo    = false; // whether to draw debug info
     bool                        m_drawMouseOver    = false; // whether to draw mouseover panes
@@ -34,7 +37,7 @@ class GUIState_Play : public GUIState
     WorldView                   m_view;
     Vec2                        m_mouseScreen;
     Vec2                        m_mouseGrid;
-    sf::Vector2f                m_mouseWorld;
+    sf::Vector2f                m_mouseWorld = { -1, -1 };
     int                         m_selectedPlayer[2] = {0, 0};       // AI selected player index
     std::string                 m_selectedPlayerName[2];            // AI selected player name
     std::string                 m_aiDescription[2];
@@ -52,8 +55,12 @@ class GUIState_Play : public GUIState
     void handleAIMenu();
     void toggleBool(bool & value);
     
-    void doGUIAction(const Action & action, int delayMS = 0);
-    void doGUIMove(const Move & move, int delayMS = 0);
+    void doGUIAction(const Action & action);
+    void doGUIMove(const Move & move);
+    void doPendingAction();
+
+    bool isLocalTurn() const;
+    PlayerID getSeat(const PlayerID player) const;  // 0 if the player is at the bottom of the screen, 1 if at the top
 
     void sUserInput();  
     void sRender();
@@ -65,6 +72,7 @@ class GUIState_Play : public GUIState
     void drawDebugInfo();
     void drawTargetAbility();
     void drawMouseOverPanes();
+    void drawWinner();
 
     GUICard * getClickedCard(const int x, const int y);
     GUICardBuyable * getClickedCardBuyable(const int x, const int y);
@@ -72,7 +80,7 @@ class GUIState_Play : public GUIState
     
 public:
 
-    GUIState_Play(GUIEngine & game, const GameState & state);
+    GUIState_Play(GUIEngine & game, bool playerOneLocal, bool playerTwoLocal);
 
     void onFrame();
 };
