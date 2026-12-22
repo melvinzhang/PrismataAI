@@ -1,0 +1,67 @@
+# Plan: play in the browser against the AI or a friend (share link)
+
+## Goal
+- **Against the AI:** open the site, pick a difficulty and play. The AI replies on its own.
+- **Against a friend:** the host shares a link like `site/#room=abc123` and the friend joins over WebRTC. Both browsers run the same engine and send each other only their actions.
+- **Reuse the existing code:** compile `source/engine`, `source/ai` and `source/gui` to WebAssembly rather than rewriting them.
+
+## Design
+- **One code path for opponents.** The AI and a remote friend are both a source of actions for one player. The AI runs in a Web Worker, the friend is on a data channel.
+- **Sync by replay, not by state JSON.** A game is `{seed, state name, action list}`. Each side seeds `Random`, calls `getState(name)` and applies the actions in order. The worker, a joining friend and a reconnecting friend all use this.
+  - `toJSONString()` -> `initFromJSON()` can't be used for this. The JSON leaves out card IDs, the turn number and a half-finished target ability, and loading it re-runs the start of the phase. Actions refer to cards by ID, so the two sides could disagree after a resync.
+- **Keep `source/gui`.** It uses a small part of SFML: rectangles, text, textures, one line, a view, and keyboard/mouse events. A small set of replacement `SFML/*.hpp` headers that draw to a canvas should let most of it compile unchanged. This replaces the raylib/SDL2 port and the TypeScript rewrite considered earlier.
+
+## Phase 1: engine and AI in WebAssembly (no graphics)
+- Install Emscripten (into the git-ignored `build/` folder) and add a web build target, single-threaded.
+- Allow 32-bit builds for Emscripten. `CMakeLists.txt` currently stops when pointers are 4 bytes.
+- Turn on C++ exceptions. The alpha-beta search and the chill iterators throw to stop at a time or node limit.
+- `Player_RootParallelAlphaBeta` starts threads with `std::async`. Run its searches sequentially on the web, or leave `RootParallelAI` out of the list. Its time limit is per root move, so a sequential version needs a shared limit.
+- Bundle `bin/asset/config` and `bin/asset/states` (`config.txt` loads a state file at startup).
+- Expose a small API: new game (seed, state name), apply action, undo, get AI move.
+- Test in Node: play full AI vs AI games, and time the AI compared with the native build.
+
+## Phase 2: replay and sync
+- Add `Action` to/from text (player, type, id, targetID, shift). `toHistoryString()` leaves out shift.
+- Test that replaying the same seed and actions gives the same state and card IDs, including after undo.
+- Add a state hash to detect mismatches. It must cover card IDs, the turn number and the target ability, which `toJSONString()` doesn't.
+- Validate incoming actions before calling `isLegal`: known action type, card IDs and target IDs that exist, and a valid card type for buys. `isLegal` looks cards up by ID, and an out-of-range ID only prints an assert before reading past the end of the array.
+
+## Phase 3: interface in the browser
+- Write the SFML replacement headers for the canvas. Load the images (about 16 MB) and font by URL.
+- Let the browser drive the game loop: `GUIEngine::run()` becomes `emscripten_set_main_loop`.
+- Replace the `sleep_for` pause in `doGUIAction` with a queue that plays one action at a time on a timer.
+- Add a setting for which players are local. Ignore input when it isn't a local player's turn, and flip the board so the local player is at the bottom.
+- Show the winner when the game ends. The GUI doesn't check `isGameOver()` today.
+- Add on-screen buttons for end phase, undo, tap drones and switching the buy pane. These are keyboard-only today.
+
+## Phase 4: play against the AI
+- Start screen: choose the starting state, difficulty and who goes first.
+- Difficulties come from `config.txt`: for example `EasyAI`, `MediumAI`, `ExpertAI`, `HardAI` and `HardestAI` (up to 1, 3 and 7 seconds of thinking for the last three).
+- Run `getMove` in a Web Worker so the page doesn't freeze, and show that the AI is thinking.
+- The AI replies automatically when its turn starts.
+- Undo goes back to the player's last decision, skipping over the AI's turn. Cancel any AI move still being worked out.
+
+This phase needs no networking, so it can ship before phase 5.
+
+## Phase 5: play a friend by link
+- Signaling through Trystero or PeerJS (no server of our own), or a small Cloudflare Worker later.
+- A public STUN server, plus a TURN relay (Cloudflare or metered.ca) for strict NATs.
+- One reliable, ordered data channel.
+- Messages: `init` (seed, state name, actions so far, who plays which side), `action`, `undo`, `hash` (end of turn), `resync`.
+- On an invalid action or a hash mismatch, the host resends `init`. The same happens on reconnect.
+- Undo works only during your own turn, and only for actions made in that turn.
+- The host's browser holds the game. Save it in local storage so a page refresh doesn't lose it.
+- Room IDs must be long and random. A room takes one guest, and further visitors are told it is full.
+- Both sides must run the same build. Send a build ID in `init` and ask the guest to refresh if it differs.
+
+## Phase 6: hosting and polish
+- Static hosting (Cloudflare Pages or Netlify). The link only works for a friend once the site is hosted.
+- Lobby screen: create room, copy link, waiting and connected states, disconnect notice.
+- The license is CC BY-NC-SA: keep the site non-commercial, and show the attribution and license.
+- Optional: touch and small-screen layout, turn timer, chat, rematch.
+
+## Risks
+- The SFML replacement is the main unknown. Text placement and tinted images are the likeliest to look different.
+- The AI may be slower in WebAssembly. It thinks for a fixed time, so slower means weaker play.
+- Replay is expected to give the same result in every browser because all of them run the same WebAssembly build, but this must be tested in phase 2.
+- Without a TURN server, some players won't be able to connect.
