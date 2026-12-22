@@ -23,11 +23,12 @@ class Player_RootParallelAlphaBeta : public Player
     double alphaBeta(const GameState & state,
                      const size_t depth,
                      const size_t maxDepth,
+                     const double timeLimitMS,
                      double alpha,
                      double beta,
                      Timer & timer,
                      bool & timedOut) const;
-    RootResult searchRootChild(const GameState & child, const Move & move) const;
+    RootResult searchRootChild(const GameState & child, const Move & move, const double timeLimitMS) const;
 
 public:
     Player_RootParallelAlphaBeta(const PlayerID playerID, const AlphaBetaSearchParameters & params);

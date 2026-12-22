@@ -72,12 +72,13 @@ double Player_RootParallelAlphaBeta::evaluate(const GameState & state) const
 double Player_RootParallelAlphaBeta::alphaBeta(const GameState & state,
                                                const size_t depth,
                                                const size_t maxDepth,
+                                               const double timeLimitMS,
                                                double alpha,
                                                double beta,
                                                Timer & timer,
                                                bool & timedOut) const
 {
-    if (_params.timeLimit() > 0 && timer.getElapsedTimeInMilliSec() >= _params.timeLimit())
+    if (timeLimitMS > 0 && timer.getElapsedTimeInMilliSec() >= timeLimitMS)
     {
         timedOut = true;
         return evaluate(state);
@@ -105,7 +106,7 @@ double Player_RootParallelAlphaBeta::alphaBeta(const GameState & state,
             && iterator->generateNextChild(child, childMove))
         {
             generatedChild = true;
-            bestValue = std::max(bestValue, alphaBeta(child, depth + 1, maxDepth, alpha, beta, timer, timedOut));
+            bestValue = std::max(bestValue, alphaBeta(child, depth + 1, maxDepth, timeLimitMS, alpha, beta, timer, timedOut));
             alpha = std::max(alpha, bestValue);
             children++;
 
@@ -124,7 +125,7 @@ double Player_RootParallelAlphaBeta::alphaBeta(const GameState & state,
         && iterator->generateNextChild(child, childMove))
     {
         generatedChild = true;
-        bestValue = std::min(bestValue, alphaBeta(child, depth + 1, maxDepth, alpha, beta, timer, timedOut));
+        bestValue = std::min(bestValue, alphaBeta(child, depth + 1, maxDepth, timeLimitMS, alpha, beta, timer, timedOut));
         beta = std::min(beta, bestValue);
         children++;
 
@@ -137,7 +138,7 @@ double Player_RootParallelAlphaBeta::alphaBeta(const GameState & state,
     return generatedChild ? bestValue : evaluate(state);
 }
 
-Player_RootParallelAlphaBeta::RootResult Player_RootParallelAlphaBeta::searchRootChild(const GameState & child, const Move & move) const
+Player_RootParallelAlphaBeta::RootResult Player_RootParallelAlphaBeta::searchRootChild(const GameState & child, const Move & move, const double timeLimitMS) const
 {
     RootResult result;
     result.move = move;
@@ -152,6 +153,7 @@ Player_RootParallelAlphaBeta::RootResult Player_RootParallelAlphaBeta::searchRoo
         const double value = alphaBeta(child,
                                        1,
                                        depth,
+                                       timeLimitMS,
                                        -std::numeric_limits<double>::max(),
                                        std::numeric_limits<double>::max(),
                                        timer,
@@ -164,7 +166,7 @@ Player_RootParallelAlphaBeta::RootResult Player_RootParallelAlphaBeta::searchRoo
 
         result.value = value;
 
-        if (_params.timeLimit() > 0 && timer.getElapsedTimeInMilliSec() >= _params.timeLimit())
+        if (timeLimitMS > 0 && timer.getElapsedTimeInMilliSec() >= timeLimitMS)
         {
             break;
         }
@@ -180,7 +182,7 @@ void Player_RootParallelAlphaBeta::getMove(const GameState & state, Move & move)
     MoveIteratorPtr rootIterator = _params.getRootMoveIterator(m_playerID)->clone();
     rootIterator->setState(state);
 
-    std::vector<std::future<RootResult>> futures;
+    std::vector<std::pair<GameState, Move>> rootMoves;
     GameState child;
     Move rootMove;
     size_t rootChildren = 0;
@@ -193,14 +195,29 @@ void Player_RootParallelAlphaBeta::getMove(const GameState & state, Move & move)
             continue;
         }
 
-        futures.push_back(std::async(std::launch::async, [this, child, rootMove]()
-        {
-            return searchRootChild(child, rootMove);
-        }));
+        rootMoves.push_back({ child, rootMove });
         rootChildren++;
     }
 
-    PRISMATA_ASSERT(!futures.empty(), "RootParallelAlphaBeta found no root children");
+    PRISMATA_ASSERT(!rootMoves.empty(), "RootParallelAlphaBeta found no root children");
+
+    // Emscripten builds have no threads, so the searches run one after another and share the time limit
+#ifdef __EMSCRIPTEN__
+    const std::launch policy = std::launch::deferred;
+    const double timeLimitMS = _params.timeLimit() / (double)std::max((size_t)1, rootMoves.size());
+#else
+    const std::launch policy = std::launch::async;
+    const double timeLimitMS = _params.timeLimit();
+#endif
+
+    std::vector<std::future<RootResult>> futures;
+    for (const auto & root : rootMoves)
+    {
+        futures.push_back(std::async(policy, [this, &root, timeLimitMS]()
+        {
+            return searchRootChild(root.first, root.second, timeLimitMS);
+        }));
+    }
 
     RootResult best;
     for (std::future<RootResult> & future : futures)

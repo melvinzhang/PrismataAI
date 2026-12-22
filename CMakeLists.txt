@@ -6,11 +6,14 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT EMSCRIPTEN)
     message(FATAL_ERROR "PrismataAI CMake builds are x64-only. Configure with a 64-bit compiler, or with -A x64 when using Visual Studio.")
 endif()
 
 set(PRISMATA_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin")
+if(EMSCRIPTEN)
+    set(PRISMATA_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/web")
+endif()
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PRISMATA_RUNTIME_OUTPUT_DIRECTORY}")
@@ -20,8 +23,11 @@ endforeach()
 
 option(PRISMATA_BUILD_GUI "Build the SFML GUI executable" ON)
 
-set(THREADS_PREFER_PTHREAD_FLAG ON)
-find_package(Threads REQUIRED)
+# the web build is single-threaded
+if(NOT EMSCRIPTEN)
+    set(THREADS_PREFER_PTHREAD_FLAG ON)
+    find_package(Threads REQUIRED)
+endif()
 
 add_library(prismata_options INTERFACE)
 target_compile_features(prismata_options INTERFACE cxx_std_17)
@@ -36,7 +42,13 @@ target_include_directories(prismata_options INTERFACE
 target_compile_options(prismata_options INTERFACE
     $<$<CXX_COMPILER_ID:MSVC>:/EHsc>
 )
-target_link_libraries(prismata_options INTERFACE Threads::Threads)
+if(EMSCRIPTEN)
+    # the AI searches throw to stop at a time or node limit
+    target_compile_options(prismata_options INTERFACE -fwasm-exceptions)
+    target_link_options(prismata_options INTERFACE -fwasm-exceptions)
+else()
+    target_link_libraries(prismata_options INTERFACE Threads::Threads)
+endif()
 
 file(GLOB PRISMATA_ENGINE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/source/engine/*.cpp"
@@ -57,6 +69,32 @@ target_link_libraries(Prismata_AI PUBLIC Prismata_Engine)
 target_include_directories(Prismata_AI PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/source/ai"
 )
+
+if(EMSCRIPTEN)
+    add_executable(Prismata_Web
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/web/WebGame.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/web/bindings.cpp"
+    )
+    target_link_libraries(Prismata_Web PRIVATE Prismata_AI Prismata_Engine)
+    set_target_properties(Prismata_Web PROPERTIES
+        OUTPUT_NAME prismata
+        LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/config/cardLibrary.jso;${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/config/config.txt;${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/states/JSONState_Example.txt"
+    )
+    target_link_options(Prismata_Web PRIVATE
+        --no-entry
+        -sMODULARIZE
+        -sEXPORT_NAME=createPrismata
+        -sENVIRONMENT=web,worker,node
+        -sEXPORTED_RUNTIME_METHODS=ccall
+        -sALLOW_MEMORY_GROWTH
+        -sSTACK_SIZE=8MB
+        "SHELL:--embed-file \"${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/config@/asset/config\""
+        "SHELL:--embed-file \"${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/states@/asset/states\""
+    )
+
+    # the remaining targets are native only
+    return()
+endif()
 
 file(GLOB PRISMATA_STANDALONE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/source/standalone/*.cpp"

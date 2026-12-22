@@ -11,14 +11,13 @@
   - `toJSONString()` -> `initFromJSON()` can't be used for this. The JSON leaves out card IDs, the turn number and a half-finished target ability, and loading it re-runs the start of the phase. Actions refer to cards by ID, so the two sides could disagree after a resync.
 - **Keep `source/gui`.** It uses a small part of SFML: rectangles, text, textures, one line, a view, and keyboard/mouse events. A small set of replacement `SFML/*.hpp` headers that draw to a canvas should let most of it compile unchanged. This replaces the raylib/SDL2 port and the TypeScript rewrite considered earlier.
 
-## Phase 1: engine and AI in WebAssembly (no graphics)
-- Install Emscripten (into the git-ignored `build/` folder) and add a web build target, single-threaded.
-- Allow 32-bit builds for Emscripten. `CMakeLists.txt` currently stops when pointers are 4 bytes.
-- Turn on C++ exceptions. The alpha-beta search and the chill iterators throw to stop at a time or node limit.
-- `Player_RootParallelAlphaBeta` starts threads with `std::async`. Run its searches sequentially on the web, or leave `RootParallelAI` out of the list. Its time limit is per root move, so a sequential version needs a shared limit.
-- Bundle `bin/asset/config` and `bin/asset/states` (`config.txt` loads a state file at startup).
-- Expose a small API: new game (seed, state name), apply action, undo, get AI move.
-- Test in Node: play full AI vs AI games, and time the AI compared with the native build.
+## Phase 1: engine and AI in WebAssembly (no graphics) - done
+- Install Emscripten (`apt install emscripten`), then `./build_web.sh` writes `prismata.js` and `prismata.wasm` to `build/cmake-web/web`. Single-threaded, with C++ exceptions on because the searches throw to stop at a time or node limit.
+- The config and starting states are embedded in the wasm file.
+- `source/web/WebGame` holds a game (seed, state name, actions, undo). `source/web/bindings.cpp` is the API JavaScript calls: new game, apply action, undo, get AI move.
+- `RootParallelAI` runs its searches one after another on the web and splits its time limit between them.
+- `node source/web/test.js` plays full AI vs AI games and replays each one in a fresh engine.
+- Search speed is about the same as the native build. The AI can pick a different one of several equivalent cards than the native build does, because `std::sort` orders ties differently. This doesn't affect replay between browsers, which all run the same wasm file.
 
 ## Phase 2: replay and sync
 - Add `Action` to/from text (player, type, id, targetID, shift). `toHistoryString()` leaves out shift.
@@ -62,6 +61,6 @@ This phase needs no networking, so it can ship before phase 5.
 
 ## Risks
 - The SFML replacement is the main unknown. Text placement and tinted images are the likeliest to look different.
-- The AI may be slower in WebAssembly. It thinks for a fixed time, so slower means weaker play.
+- The AI thinks for a fixed time, so it plays weaker on slower devices such as phones.
 - Replay is expected to give the same result in every browser because all of them run the same WebAssembly build, but this must be tested in phase 2.
 - Without a TURN server, some players won't be able to connect.
