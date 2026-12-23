@@ -76,7 +76,6 @@ void GUICardBuyable::draw(const int layer, const GameState & state, const Player
         return;
     }
 
-    sf::Vector2f iconSize(20, 20);
     sf::Vector2f border(4,1);
     sf::Vector2f supplyBuffer(2,0);
     sf::Vector2f supplyOrigin = pos() + BuyableCardNameOffset + sf::Vector2f(0, 40);
@@ -112,7 +111,7 @@ void GUICardBuyable::draw(const int layer, const GameState & state, const Player
     GUITools::DrawString(pos() + sf::Vector2f(0,-3) + BuyableCardNameOffset + sf::Vector2f(1,1), ss.str(), BuyableCardNameColor, m_window);
         
     // draw buy cost
-    GUITools::DrawBuyCost(getType(), pos() + BuyableCardNameOffset + sf::Vector2f(0, 16), iconSize, sf::Vector2f(iconSize.x/2, iconSize.y/2), sf::Vector2f(2, 0), false, m_window);
+    GUITools::DrawBuyCost(getType(), pos() + BuyableCardNameOffset + sf::Vector2f(0, 16), 20, m_window);
 
     // draw remaining supply
     for (size_t s(0); s<m_cardBuyable->getMaxSupply(0); ++s)

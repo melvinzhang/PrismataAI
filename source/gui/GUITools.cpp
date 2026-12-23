@@ -62,11 +62,26 @@ namespace GUITools
         return text.findCharacterPos(str.size()).x;
     }
 
-    void DrawIconAndText(const sf::Vector2f & tl, const sf::Vector2f & size, const std::string & tex1, const std::string & tex2, sf::Color color, sf::RenderWindow * window)
+    float NumberWidth(int number, float height)
+    {
+        const std::string str = std::to_string(number);
+        if (!Assets::Instance().hasTexture(str)) { return TextWidth(str, (int)(height * 0.8f)); }
+
+        // the number images are 36 high and 29 wide for each digit, except for 16
+        const float imageWidth = number == 16 ? 44.0f : 29.0f * str.size();
+        return height * imageWidth / 36;
+    }
+
+    void DrawNumber(const sf::Vector2f & tl, float height, int number, sf::Color color, sf::RenderWindow * window)
+    {
+        DrawTexturedRect(tl, sf::Vector2f(NumberWidth(number, height), height), std::to_string(number), color, window);
+    }
+
+    void DrawIconAndNumber(const sf::Vector2f & tl, const sf::Vector2f & size, const std::string & tex, int number, sf::Color color, sf::RenderWindow * window)
     {
         sf::Vector2f statusNumPos = tl + sf::Vector2f(-size.x*0.15, size.y*0.4);
-        DrawTexturedRect(tl, size, tex1, color, window);
-        DrawTexturedRect(statusNumPos, sf::Vector2f(size.x*0.65, size.y*0.65), tex2, color, window); 
+        DrawTexturedRect(tl, size, tex, color, window);
+        DrawNumber(statusNumPos, size.y*0.65f, number, color, window);
     }
 
     void DrawLine(const sf::Vector2f & p1, const sf::Vector2f & p2, sf::Color color, sf::RenderWindow * window)
@@ -92,40 +107,13 @@ namespace GUITools
             if (drawZeros || (!drawZeros && resource.amountOf(m) > 0))
             {
                 DrawTexturedRect(origin + iconDiff, iconSize, ManaStrings[m], white, window); 
-                DrawTexturedRect(origin + iconDiff + diffSize + sf::Vector2f(12, 12), numberSize + diffSize, std::to_string(resource.amountOf(m)), white, window); 
+                // wide numbers extend to the left, away from the next icon
+                const int amount = resource.amountOf(m);
+                const sf::Vector2f corner = diffSize + sf::Vector2f(12, 12) + numberSize + diffSize;
+                const float height = numberSize.y + diffSize.y;
+                DrawNumber(origin + iconDiff + corner - sf::Vector2f(NumberWidth(amount, height), height), height, amount, white, window);
                 iconDiff = iconDiff + sf::Vector2f(iconSize.x + buffer.x, 0);
             }
-        }
-    }
-
-    void DrawBuyCost(const CardType cardType, const sf::Vector2f & origin, const sf::Vector2f & iconSize, const sf::Vector2f & numberSize, const sf::Vector2f & buffer, bool drawZeros, sf::RenderWindow * window)
-    {
-        sf::Vector2f diffSize((iconSize.x - numberSize.x) / 2, (iconSize.y - numberSize.y) / 2);
-        Resources cost = cardType.getBuyCost();
-
-        int iconNum = 0;
-        sf::Color white(255, 255, 255, 255);
-        int resourceTextureOffset = 221;
-        int numberTextureOffset = 200;
-
-        sf::Vector2f iconDiff(0, 0);
-
-        static std::vector<std::string> ManaStrings = { "TexGold", "TexEnergy", "TexBlue", "TexRed", "TexGreen", "TexAttack" };
-        for (size_t m(0); m < Resources::NumTypes; ++m)
-        {
-            if (drawZeros || (!drawZeros && cost.amountOf(m) > 0))
-            {
-                GUITools::DrawTexturedRect(origin + iconDiff, iconSize, ManaStrings[m], white, window); 
-                GUITools::DrawTexturedRect(origin + iconDiff + diffSize, numberSize + diffSize, std::to_string((cost.amountOf(m))), white, window); 
-                iconDiff = iconDiff + sf::Vector2f(iconSize.x + buffer.x, 0);
-            }
-        }
-
-        for (size_t i(0); i<cardType.getBuySac().size(); ++i)
-        {
-            CardType sacType = cardType.getBuySac()[i].getType();
-            GUITools::DrawIconAndText(origin + iconDiff, iconSize, sacType.getUIName(), std::to_string(cardType.getBuySac()[i].getMultiple()), white, window); 
-            iconDiff = iconDiff + sf::Vector2f(iconSize.x + buffer.x, 0);
         }
     }
 
@@ -159,13 +147,12 @@ namespace GUITools
             else { DrawTexturedRect(pos, sf::Vector2f(size, size), texture, sf::Color::White, window); }
 
             if (number < 0) { return; }
-            // the number images are 36 high and 29 wide for each digit
             const float height = size * 0.68f;
-            const float width  = height * 29 / 36 * (number < 10 ? 1 : 2);
+            const float width  = NumberWidth(number, height);
             const float right  = number < 10 ? size * 1.08f : size * 1.2f;
             // the number on a coin is in the middle
             const sf::Vector2f corner = texture == "TexGold" ? sf::Vector2f((size + width)/2, (size + height)/2) : sf::Vector2f(right, size * 1.05f);
-            DrawTexturedRect(pos + corner - sf::Vector2f(width, height), sf::Vector2f(width, height), std::to_string(number), sf::Color::White, window);
+            DrawNumber(pos + corner - sf::Vector2f(width, height), height, number, sf::Color::White, window);
         }
 
         struct InfoIcon
@@ -185,6 +172,15 @@ namespace GUITools
                 if (r == Resources::Gold || r == Resources::Attack || amount > 5) { icons.push_back({ ResourceTextures[r], amount }); }
                 else { icons.insert(icons.end(), amount, { ResourceTextures[r], -1 }); }
             }
+            return icons;
+        }
+
+        // what a unit costs, including the units it consumes
+        std::vector<InfoIcon> GetBuyCostIcons(const CardType type)
+        {
+            std::vector<InfoIcon> icons = GetIcons(type.getBuyCost());
+            for (const SacDescription & sac : type.getBuySac()) { icons.push_back({ sac.getType().getUIName(), (int)sac.getMultiple() }); }
+            if (icons.empty()) { icons.push_back({ "TexGold", 0 }); }
             return icons;
         }
 
@@ -545,6 +541,23 @@ namespace GUITools
     }
 
     // laid out like the unit cards of the original game
+    // the icons overlap a little
+    const float BuyCostStep = 0.84f;
+
+    float BuyCostWidth(const CardType type, float iconSize)
+    {
+        return ((GetBuyCostIcons(type).size() - 1) * BuyCostStep + 1) * iconSize;
+    }
+
+    void DrawBuyCost(const CardType type, const sf::Vector2f & pos, float iconSize, sf::RenderWindow * window)
+    {
+        const std::vector<InfoIcon> icons = GetBuyCostIcons(type);
+        for (size_t i(0); i < icons.size(); ++i)
+        {
+            DrawNumberedIcon(pos + sf::Vector2f(i * BuyCostStep * iconSize, 0), iconSize, icons[i].texture, icons[i].number, window);
+        }
+    }
+
     void DrawMouseOverPane(const CardType type, const sf::Vector2f & anchor, const sf::Vector2f & anchorSize, const Card * card, sf::RenderWindow * window)
     {
         const float width       = 566;
@@ -635,18 +648,11 @@ namespace GUITools
         }
 
         // cost, in the top right corner
-        std::vector<InfoIcon> cost = GetIcons(type.getBuyCost());
-        for (const SacDescription & sac : type.getBuySac()) { cost.push_back({ sac.getType().getUIName(), (int)sac.getMultiple() }); }
-        if (cost.empty()) { cost.push_back({ "TexGold", 0 }); }
         const float costIcon = 25;
-        const float costStep = 21; // the icons overlap a little
-        const sf::Vector2f costPlate((cost.size() - 1) * costStep + costIcon + 20, 36);
+        const sf::Vector2f costPlate(BuyCostWidth(type, costIcon) + 20, 36);
         const sf::Vector2f costPos = pos + sf::Vector2f(width - costPlate.x - 3, 3);
         DrawBadge(costPos, costPlate, badgeTop, badgeBottom, window);
-        for (size_t i(0); i < cost.size(); ++i)
-        {
-            DrawNumberedIcon(costPos + sf::Vector2f(9 + i * costStep, 5), costIcon, cost[i].texture, cost[i].number, window);
-        }
+        DrawBuyCost(type, costPos + sf::Vector2f(9, 5), costIcon, window);
 
         // health, in the bottom right corner. Spells are gone once they are bought.
         if (!type.isSpell())

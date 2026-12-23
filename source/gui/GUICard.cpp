@@ -187,7 +187,8 @@ void GUICard::draw(const int layer, const GameState & state, bool isFirstInStack
     if (constr)
     {
         GUITools::DrawTexturedRect(pos(), CardSize, "TexStatusConstruction", White, m_window);
-        GUITools::DrawTexturedRect(topLeftStatusPos, sf::Vector2f(14,14), std::to_string(m_card->getConstructionTime()), White, m_window); 
+        const int turns = m_card->getConstructionTime();
+        GUITools::DrawNumber(topLeftStatusPos + sf::Vector2f((14 - GUITools::NumberWidth(turns, 14)) / 2, 0), 14, turns, White, m_window);
     }
     else if (m_card->canBlock())
     {
@@ -203,46 +204,46 @@ void GUICard::draw(const int layer, const GameState & state, bool isFirstInStack
         int attack = (int)m_card->getType().getAttack();
         if (attack > 0)
         {
-            GUITools::DrawIconAndText(pos() + AttackIconOffset, StatusIconSize, "TexAttack", std::to_string(attack), White, m_window);
+            GUITools::DrawIconAndNumber(pos() + AttackIconOffset, StatusIconSize, "TexAttack", attack, White, m_window);
         }
 
         if (m_card->getType().isFragile())
         {
             statusPos = statusPos + sf::Vector2f(0, StatusIconSize.y + 3);
 
-            GUITools::DrawIconAndText(statusPos, StatusIconSize, "TexStatusHP", std::to_string(m_card->currentHealth()), White, m_window);
+            GUITools::DrawIconAndNumber(statusPos, StatusIconSize, "TexStatusHP", m_card->currentHealth(), White, m_window);
         }
         else
         {
             int defense = (int)m_card->currentHealth();
             if (defense > 0)
             {
-                GUITools::DrawIconAndText(pos() + DefenseIconOffset, StatusIconSize, "TexDefense", std::to_string(defense), White, m_window);
+                GUITools::DrawIconAndNumber(pos() + DefenseIconOffset, StatusIconSize, "TexDefense", defense, White, m_window);
             }
         }
 
         if (m_card->getType().usesCharges())
         {
             statusPos = statusPos + sf::Vector2f(0, StatusIconSize.y + 3);
-            GUITools::DrawIconAndText(statusPos, StatusIconSize, "TexStatusCharge" + std::to_string(m_card->getCurrentCharges()), std::to_string(m_card->getCurrentCharges()), White, m_window);
+            GUITools::DrawIconAndNumber(statusPos, StatusIconSize, "TexStatusCharge" + std::to_string(m_card->getCurrentCharges()), m_card->getCurrentCharges(), White, m_window);
         }
 
         if (m_card->getCurrentLifespan() > 0 && !constr)
         {
             statusPos = statusPos + sf::Vector2f(0, StatusIconSize.y + 3);
-            GUITools::DrawIconAndText(statusPos, StatusIconSize, "TexStatusDoom", std::to_string(m_card->getCurrentLifespan()), White, m_window);
+            GUITools::DrawIconAndNumber(statusPos, StatusIconSize, "TexStatusDoom", m_card->getCurrentLifespan(), White, m_window);
         }
 
         if (m_card->getCurrentDelay() > 0 && !constr)
         {
             statusPos = statusPos + sf::Vector2f(0, StatusIconSize.y + 3);
-            GUITools::DrawIconAndText(statusPos, StatusIconSize, "TexStatusDelay", std::to_string(m_card->getCurrentDelay()), White, m_window);
+            GUITools::DrawIconAndNumber(statusPos, StatusIconSize, "TexStatusDelay", m_card->getCurrentDelay(), White, m_window);
         }
 
         if (m_card->currentChill() > 0 && !constr)
         {
             statusPos = statusPos + sf::Vector2f(0, StatusIconSize.y + 3);
-            GUITools::DrawIconAndText(statusPos, StatusIconSize, "TexStatusTap", std::to_string(m_card->currentChill()), White, m_window);
+            GUITools::DrawIconAndNumber(statusPos, StatusIconSize, "TexStatusTap", m_card->currentChill(), White, m_window);
         }
 
         if (m_card->getType().isFrontline() && !constr)

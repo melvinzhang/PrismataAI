@@ -502,7 +502,8 @@ void GUIState_Play::drawInformation()
             GUITools::DrawTexturedRect(midPoint - sf::Vector2f(attackSize.x/2, attackSize.y/2), sf::Vector2f(attackSize.x, attackSize.y), "TexAttackBigRed", white, &m_game.window());
         }
 
-        GUITools::DrawTexturedRect(midPoint - sf::Vector2f(numSize.x/2, numSize.y/2), sf::Vector2f(numSize.x/2, numSize.y/2), std::to_string(attack), white, &m_game.window());
+        const float numHeight = numSize.y/2;
+        GUITools::DrawNumber(midPoint - sf::Vector2f(numSize.x/4 + GUITools::NumberWidth(attack, numHeight)/2, numHeight), numHeight, attack, white, &m_game.window());
     }
 
     // print status message
