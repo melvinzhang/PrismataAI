@@ -24,6 +24,8 @@ protected:
 
 public:
     
+    virtual ~MoveIterator() = default;
+
     virtual bool            hasMoreMoves() const;
     virtual bool            generateNextChild(GameState & child, Move & movePerformed);
     virtual std::string     getDescription() { return "MoveIterator BaseClass"; }

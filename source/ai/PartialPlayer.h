@@ -27,6 +27,8 @@ protected:
 
 public:
 
+    virtual ~PartialPlayer() = default;
+
     virtual void                getMove(GameState & state, Move & move);
     //virtual int            getPhase() const;
     virtual std::string         getDescription(size_t depth = 0);

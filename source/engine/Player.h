@@ -21,6 +21,8 @@ protected:
 
 public:
 
+    virtual ~Player() = default;
+
     virtual void            getMove(const GameState & state, Move & move);
     const int               ID();
     void                    setID(const int playerid);
