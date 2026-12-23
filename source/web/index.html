@@ -25,9 +25,11 @@
     dialog form { display: grid; gap: 14px; }
     dialog h1 { margin: 0; font-size: 24px; }
     dialog label { display: grid; gap: 4px; }
-    #link p { margin: 0 0 14px; font-size: 16px; }
+    #link-text { margin: 0 0 14px; font-size: 16px; }
     #link-share { display: flex; gap: 6px; margin-bottom: 14px; }
     #link-url { flex: 1; min-width: 0; }
+    dialog .credits { margin: 16px 0 0; color: #999; font-size: 12px; line-height: 1.5; }
+    .credits a { color: inherit; }
     [hidden] { display: none !important; }
     select, input { min-height: 36px; padding: 0 8px; border: 1px solid #555; border-radius: 4px; background: #222; color: inherit; font: inherit; }
     select:disabled { opacity: .5; }
@@ -75,6 +77,12 @@
         <button class="main">New game</button>
         <button type="button" id="resume" hidden>Back to the game</button>
     </form>
+    <p class="credits">
+        <a href="https://github.com/davechurchill/PrismataAI" target="_blank">Prismata AI</a> © 2020 David Churchill / Lunarch Studios.
+        <a href="https://github.com/melvinzhang/PrismataAI/tree/web" target="_blank">Modified</a> for the browser.
+        <a href="https://creativecommons.org/licenses/by-nc-sa/2.5/ca/" target="_blank">CC BY-NC-SA 2.5 CA</a>.
+        <a href="licenses.html" target="_blank">All licenses</a>
+    </p>
 </dialog>
 <dialog id="link" aria-label="Playing a friend">
     <p id="link-text" role="status"></p>
@@ -83,6 +91,12 @@
         <button class="main" id="link-copy">Copy</button>
     </div>
     <button id="link-menu">Menu</button>
+    <p class="credits">
+        <a href="https://github.com/davechurchill/PrismataAI" target="_blank">Prismata AI</a> © 2020 David Churchill / Lunarch Studios.
+        <a href="https://github.com/melvinzhang/PrismataAI/tree/web" target="_blank">Modified</a> for the browser.
+        <a href="https://creativecommons.org/licenses/by-nc-sa/2.5/ca/" target="_blank">CC BY-NC-SA 2.5 CA</a>.
+        <a href="licenses.html" target="_blank">All licenses</a>
+    </p>
 </dialog>
 <script src="prismata.js"></script>
 <script src="main.js"></script>

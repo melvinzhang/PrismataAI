@@ -107,6 +107,7 @@ if(EMSCRIPTEN)
     add_custom_target(Prismata_Web_Files ALL
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/source/web/index.html"
+            "${CMAKE_CURRENT_SOURCE_DIR}/source/web/licenses.html"
             "${CMAKE_CURRENT_SOURCE_DIR}/source/web/main.js"
             "${CMAKE_CURRENT_SOURCE_DIR}/source/web/link.js"
             "${CMAKE_CURRENT_SOURCE_DIR}/source/web/ai-worker.js"
