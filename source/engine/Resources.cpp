@@ -1,5 +1,8 @@
 #include "Resources.h"
 
+#include <algorithm>
+#include <limits>
+
 using namespace Prismata;
 
 Resources::Resources()
@@ -62,32 +65,20 @@ bool Resources::operator != (const Resources & rhs) const
 
 void Resources::setFromString(const std::string & resourceString)
 {
-    // parse the integer prefix of the resource string
-    char intString[16];
+    // parse the integer prefix of the resource string, up to the largest amount we can hold
+    const int maxAmount = std::numeric_limits<ResourceType>::max();
+    int amount = 0;
     size_t i = 0;
 
-    while (true)
+    while (i < resourceString.size() && resourceString[i] >= '0' && resourceString[i] <= '9')
     {
-        // if it's a digit
-        if (resourceString[i] >= '0' && resourceString[i] <= '9')
-        {
-            // add it to the intString
-            intString[i] = resourceString[i];
-            i++;
-        }
-        // otherwise it's not a digit
-        else
-        {
-            intString[i] = '\0';
+        amount = std::min(amount * 10 + (resourceString[i] - '0'), maxAmount);
+        i++;
+    }
 
-            if (i > 0)
-            {
-                // parse the intString and break out
-                set(Resources::Gold, atoi(intString));
-            }
-
-            break;
-        }
+    if (i > 0)
+    {
+        set(Resources::Gold, (ResourceType)amount);
     }
 
     // parse the character suffix of the resource string
