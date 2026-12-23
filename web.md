@@ -33,6 +33,7 @@
 ## Phase 3: interface in the browser - done
 - Run `./build_web.sh`, then `python3 -m http.server -d build/cmake-web/web` and open http://localhost:8000. That folder is the whole site.
 - `source/web/sfml` holds the replacement for the parts of SFML that `source/gui` uses, drawing to a canvas. The desktop and web versions share all the GUI code. Images load the first time they are drawn.
+- Text uses the visitor's own fonts: Consolas if they have it, otherwise the browser's monospace font. Widths differ, so measure text with `GUITools::TextWidth`.
 - The board is always 1600x900 and scaled to fit the page. The buttons in `index.html` send the same key presses as the keyboard.
 - `prismata_gui_show_game` shows the current game and is told which players are local. The GUI ignores input during a turn that isn't local, and draws the local player at the bottom. The other player's actions go in through `prismata_apply_action`, and the GUI picks them up on the next frame.
 - AI moves from the AI menu play one action at a time on a timer.
@@ -67,7 +68,6 @@
 - A TURN relay (Cloudflare or metered.ca) for strict networks, passed as `turnConfig` in `joinRoom`. Its passwords should be short-lived, which needs a small server function.
 - Show the licenses in `vendor/trystero.txt` along with the others.
 - The license is CC BY-NC-SA: keep the site non-commercial, and show the attribution and license.
-- `Consolas.ttf` is a Microsoft font. Replace it with a freely licensed one of the same width (such as Inconsolata) before hosting the site publicly.
 - Optional: touch and small-screen layout, turn timer, chat, rematch.
 
 ## Risks

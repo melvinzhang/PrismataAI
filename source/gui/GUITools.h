@@ -13,6 +13,8 @@ namespace Prismata
         void DrawRect(sf::Vector2f tl, sf::Vector2f size, sf::Color color, sf::RenderWindow * window);
         void DrawTexturedRect(sf::Vector2f tl, sf::Vector2f size, const std::string & tex, sf::Color color, sf::RenderWindow * window);
         void DrawString(sf::Vector2f p, const std::string & str, sf::Color color, sf::RenderWindow * window, int size = 12);
+        // how wide DrawString draws a single line of text
+        float TextWidth(const std::string & str, int size);
         void DrawIconAndText(const sf::Vector2f & tl, const sf::Vector2f & size, const std::string & tex1, const std::string & tex2, sf::Color color, sf::RenderWindow * window);
         void DrawMana(const Resources & resource, const sf::Vector2f & origin, const sf::Vector2f & iconSize, const sf::Vector2f & numberSize, const sf::Vector2f & buffer, bool drawZeros, sf::RenderWindow * window);
         void DrawBuyCost(const CardType cardType, const sf::Vector2f & origin, const sf::Vector2f & iconSize, const sf::Vector2f & numberSize, const sf::Vector2f & buffer, bool drawZeros, sf::RenderWindow * window);

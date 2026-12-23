@@ -54,6 +54,14 @@ namespace GUITools
         window->draw(text);
     }
 
+    float TextWidth(const std::string & str, int size)
+    {
+        sf::Text text(Assets::Instance().getFont("Consolas"));
+        text.setString(str);
+        text.setCharacterSize(size);
+        return text.findCharacterPos(str.size()).x;
+    }
+
     void DrawIconAndText(const sf::Vector2f & tl, const sf::Vector2f & size, const std::string & tex1, const std::string & tex2, sf::Color color, sf::RenderWindow * window)
     {
         sf::Vector2f statusNumPos = tl + sf::Vector2f(-size.x*0.15, size.y*0.4);
@@ -131,7 +139,6 @@ namespace GUITools
         const sf::Color TextStatus(120, 200, 255);  // what is happening to this card now
 
         const int   InfoFontSize   = 14;
-        const float InfoCharWidth  = InfoFontSize * 0.55f; // Consolas is 0.55 as wide as high
         const float InfoLineHeight = 22;
         const float InfoLineGap    = 5;  // between one rule and the next
         const float InfoIconSize   = 24;
@@ -190,8 +197,8 @@ namespace GUITools
             bool        joined; // no space before it
 
             bool  isIcon() const { return !icon.texture.empty(); }
-            float width() const  { return isIcon() ? InfoIconSize : text.size() * InfoCharWidth; }
-            float space() const  { return joined ? 0 : InfoCharWidth * 0.8f; }
+            float width() const  { return isIcon() ? InfoIconSize : TextWidth(text, InfoFontSize); }
+            float space() const  { return joined ? 0 : TextWidth(" ", InfoFontSize) * 0.8f; }
         };
 
         // text with colours and icons, which wraps between words
@@ -610,7 +617,7 @@ namespace GUITools
 
         // name, over the bottom of the picture
         const int nameSize = 22;
-        const float nameWidth = type.getUIName().size() * nameSize * 0.55f;
+        const float nameWidth = TextWidth(type.getUIName(), nameSize);
         const sf::Vector2f namePlate(nameWidth + 24, 36);
         const sf::Vector2f namePos = pos + sf::Vector2f(std::max(4.0f, frameSide + (artWidth - namePlate.x) / 2), height - namePlate.y - 4);
         DrawBadge(namePos, namePlate, sf::Color(70, 135, 195), sf::Color(30, 45, 115), window);
@@ -653,7 +660,7 @@ namespace GUITools
         if (!card)
         {
             const std::string supply = "Supply " + std::to_string((int)type.getSupply());
-            DrawString(pos + sf::Vector2f(width - 70 - supply.size() * 12 * 0.55f, height - 16), supply, TextDim, window, 12);
+            DrawString(pos + sf::Vector2f(width - 70 - TextWidth(supply, 12), height - 16), supply, TextDim, window, 12);
         }
     }
 }

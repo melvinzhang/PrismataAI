@@ -62,10 +62,10 @@ EM_JS(int, sfml_load_image, (const char * path), {
     return Module.sfml.images.push({ path: UTF8ToString(path) }) - 1;
 })
 
-EM_JS(void, sfml_load_font, (const char * path), {
-    const font = new FontFace('PrismataGUI', 'url("' + encodeURI(UTF8ToString(path)) + '")');
-    document.fonts.add(font);
-    font.load().catch(e => console.warn('Could not load the font', e));
+EM_JS(float, sfml_text_width, (const char * text, int size), {
+    const ctx = Module.sfml.ctx;
+    ctx.font = size + 'px Consolas, monospace';
+    return ctx.measureText(UTF8ToString(text)).width;
 })
 
 EM_JS(void, sfml_clear, (const char * color), {
@@ -109,7 +109,7 @@ EM_JS(void, sfml_draw_image, (int id, float x, float y, float width, float heigh
 
 EM_JS(void, sfml_draw_text, (const char * text, float x, float y, int size, const char * color), {
     const ctx = Module.sfml.ctx;
-    ctx.font = size + 'px PrismataGUI, monospace';
+    ctx.font = size + 'px Consolas, monospace';
     ctx.fillStyle = UTF8ToString(color);
     // SFML puts the first baseline one character size down, and Consolas lines are 1.17 sizes apart
     UTF8ToString(text).split('\n').forEach((line, i) => ctx.fillText(line, x, y + size * (1 + 1.17 * i)));
@@ -154,10 +154,14 @@ bool Texture::loadFromFile(const std::string & path)
     return true;
 }
 
-bool Font::openFromFile(const std::string & path)
+bool Font::openFromFile(const std::string &)
 {
-    sfml_load_font(path.c_str());
-    return true;
+    return true; // the page uses the visitor's own fonts, see sfml_draw_text
+}
+
+Vector2f Text::findCharacterPos(std::size_t index) const
+{
+    return m_position + Vector2f(sfml_text_width(m_string.substr(0, index).c_str(), m_size), 0);
 }
 
 bool Keyboard::isKeyPressed(Key key)

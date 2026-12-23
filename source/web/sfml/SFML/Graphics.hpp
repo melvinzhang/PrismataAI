@@ -132,6 +132,8 @@ public:
     void setFillColor(Color color)             { m_color = color; }
     void setCharacterSize(unsigned int size)   { m_size = size; }
     unsigned int getCharacterSize() const      { return m_size; }
+    // only for text on one line
+    Vector2f findCharacterPos(std::size_t index) const;
 };
 
 struct Vertex

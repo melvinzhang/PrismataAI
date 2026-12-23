@@ -748,7 +748,7 @@ void GUIState_Play::drawWinner()
 
     const auto windowSize = m_game.window().getSize();
     const int fontSize = 64;
-    const sf::Vector2f textSize(text.size() * fontSize * 0.55f, fontSize * 1.2f); // Consolas is 0.55 as wide as high
+    const sf::Vector2f textSize(GUITools::TextWidth(text, fontSize), fontSize * 1.2f);
     const sf::Vector2f mid(windowSize.x/2 + 100, windowSize.y/2);
     GUITools::DrawRect(mid - sf::Vector2f(textSize.x/2 + 40, textSize.y/2 + 20), textSize + sf::Vector2f(80, 40), sf::Color(0, 0, 0, 230), &m_game.window());
     GUITools::DrawString(mid - sf::Vector2f(textSize.x/2, textSize.y/2), text, sf::Color::Yellow, &m_game.window(), fontSize);

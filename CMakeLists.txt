@@ -112,7 +112,6 @@ if(EMSCRIPTEN)
             "${CMAKE_CURRENT_SOURCE_DIR}/source/web/ai-worker.js"
             "${CMAKE_BINARY_DIR}/web/"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/images" "${CMAKE_BINARY_DIR}/web/asset/images"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/fonts" "${CMAKE_BINARY_DIR}/web/asset/fonts"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/source/web/vendor" "${CMAKE_BINARY_DIR}/web/vendor"
     )
     add_dependencies(Prismata_Web Prismata_Web_Files)
