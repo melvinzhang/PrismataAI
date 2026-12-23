@@ -64,7 +64,7 @@
 - Games against the AI are saved too, and continue after a refresh.
 
 ## Phase 6: hosting and polish
-- Static hosting (Cloudflare Pages or Netlify). The link only works for a friend once the site is hosted.
+- Hosting on GitHub Pages. `.github/workflows/web.yml` builds, tests and publishes the site on every push to `web`. The link only works for a friend once the site is hosted.
 - A TURN relay (Cloudflare or metered.ca) for strict networks, passed as `turnConfig` in `joinRoom`. Its passwords should be short-lived, which needs a small server function.
 - The license is CC BY-NC-SA: keep the site non-commercial. Both dialogs in `index.html` show the attribution, and `licenses.html` has all the licenses. Update it when a library changes.
 - Optional: touch and small-screen layout, turn timer, chat, rematch.
