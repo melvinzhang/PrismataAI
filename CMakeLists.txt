@@ -113,7 +113,7 @@ if(EMSCRIPTEN)
         DEPENDS
             "${PRISMATA_LICENSES_SCRIPT}"
             "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
-            "${CMAKE_CURRENT_SOURCE_DIR}/source/rapidjson/rapidjson.h"
+            "${CMAKE_CURRENT_SOURCE_DIR}/source/rapidjson/license.txt"
             ${PRISMATA_VENDOR_FILES}
             "${EMSCRIPTEN_ROOT_PATH}/src/preamble.js"
             "${EMSCRIPTEN_ROOT_PATH}/system/lib/libcxx/src/string.cpp"

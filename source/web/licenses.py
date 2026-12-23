@@ -97,13 +97,17 @@ def main():
         return find(pattern, read(path), path)
 
     vendor = list(vendored())
+    # its license.txt also has the licenses of parts that aren't used here
+    rapidjson = ROOT / 'source/rapidjson/license.txt'
+    vendor.append(('RapidJSON', 'https://rapidjson.org', notice(rapidjson),
+                   notice(rapidjson, r'^Terms of the MIT License:.*?^(Permission is hereby granted.*)')))
+
     mit = vendor[0][3]
     for name, _, _, text in vendor:
         if words(text) != words(mit):
             fail(f'the license of {name} is not the MIT license, so it needs its own section')
 
     libraries = [entry[:3] for entry in vendor] + [
-        ('RapidJSON', 'https://rapidjson.org', notice(ROOT / 'source/rapidjson/rapidjson.h')),
         # not every Emscripten package includes its LICENSE file, but this is part of prismata.js
         ('Emscripten', 'https://emscripten.org', notice(emscripten / 'src/preamble.js')),
     ]
