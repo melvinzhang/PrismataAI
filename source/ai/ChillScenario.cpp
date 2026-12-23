@@ -394,13 +394,13 @@ void ChillScenario::print() const
     printf("Chill: [");
     for (size_t c(1); c < _chillHistogram.size(); ++c)
     {
-        printf("%d%s", _chillHistogram[c], c < _chillHistogram.size() - 1 ? "," : "");
+        printf("%zu%s", _chillHistogram[c], c < _chillHistogram.size() - 1 ? "," : "");
     }
 
     printf("]  Defense: [");
     for (size_t c(1); c < _defenseHistogram.size(); ++c)
     {
-        printf("%d%s", _defenseHistogram[c], c < _defenseHistogram.size() - 1 ? "," : "");
+        printf("%zu%s", _defenseHistogram[c], c < _defenseHistogram.size() - 1 ? "," : "");
     }
 
     printf("]\n");

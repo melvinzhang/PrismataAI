@@ -93,7 +93,7 @@ void ChillIterator::debugSolve(const size_t maxNodes)
     }
     double ms = t.getElapsedTimeInMilliSec();
 
-    printf("%d Nodes Searched in %lfms @ %lf nodes/sec\n", _nodesSearched, ms, _nodesSearched/ms*1000);
+    printf("%zu Nodes Searched in %lfms @ %lf nodes/sec\n", _nodesSearched, ms, _nodesSearched/ms*1000);
     printf("MaxUsedChill = %d, WastedChill = %d, TotalChill = %d, TotalDef = %d\n", _bestUsedChill, _bestWastedChill, _chillScenario.getTotalChill(), _chillScenario.getTotalDefense());    
     //printStack(_bestActionStack, _bestUsedChill, _bestWastedChill);
     printf("\n");
@@ -236,7 +236,7 @@ void ChillIterator::printStack(const std::vector<Action> & actionStack, HealthTy
 
     for (size_t i(0); i < actionStack.size(); ++i)
     {
-        printf("(%d,%d)  ", actionStack[i].getID(), actionStack[i].getTargetID());
+        printf("(%zu,%zu)  ", actionStack[i].getID(), actionStack[i].getTargetID());
     }
 
     printf("\n");
@@ -257,13 +257,13 @@ void ChillIterator::printRemainingHistograms() const
     printf("Remaining Chill: [");
     for (size_t c(1); c < _remainingChillHistogram.size(); ++c)
     {
-        printf("%d%s", _remainingChillHistogram[c], c < _remainingChillHistogram.size() - 1 ? "," : "");
+        printf("%zu%s", _remainingChillHistogram[c], c < _remainingChillHistogram.size() - 1 ? "," : "");
     }
 
     printf("]\nRemaining Defense: [");
     for (size_t c(1); c < _remainingDefenderHistogram.size(); ++c)
     {
-        printf("%d%s", _remainingDefenderHistogram[c], c < _remainingDefenderHistogram.size() - 1 ? "," : "");
+        printf("%zu%s", _remainingDefenderHistogram[c], c < _remainingDefenderHistogram.size() - 1 ? "," : "");
     }
 
     printf("]\n");

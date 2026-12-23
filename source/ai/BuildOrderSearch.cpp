@@ -62,13 +62,13 @@ void BuildOrderSearch::solve()
 
             if (_solutionFound)
             {
-                printf("\n\n%10d%14.2lf%14d%14.2lf%14s\n", _currentMaxTurn+1, ms, _nodesSearched, nps, (_solutionFound ? "true" : "false"));
+                printf("\n\n%10zu%14.2lf%14zu%14.2lf%14s\n", _currentMaxTurn+1, ms, _nodesSearched, nps, (_solutionFound ? "true" : "false"));
                 printf("\nBest Solution Found:\n\n%s\n", _bestSolutionString.c_str());
                 break;
             }
             else
             {
-                printf("%10d%14.2lf%14d%14.2lf%14s\n", _currentMaxTurn+1, ms, _nodesSearched, nps, (_solutionFound ? "true" : "false"));
+                printf("%10zu%14.2lf%14zu%14.2lf%14s\n", _currentMaxTurn+1, ms, _nodesSearched, nps, (_solutionFound ? "true" : "false"));
             }
         }
     }
@@ -78,7 +78,7 @@ void BuildOrderSearch::solve()
         _solutionFound = true;
         double ms = timer.getElapsedTimeInMilliSec();
         double nps = _nodesSearched / ms * 1000;
-        printf("%10d%14.2lf%14d%14.2lf%14s\n", _currentMaxTurn, ms, _nodesSearched, nps, (_solutionFound ? "true" : "false"));
+        printf("%10zu%14.2lf%14zu%14.2lf%14s\n", _currentMaxTurn, ms, _nodesSearched, nps, (_solutionFound ? "true" : "false"));
         
     }
 }
@@ -116,7 +116,7 @@ void BuildOrderSearch::updateSolution(const GameState & state, const size_t & tu
             _bestSolutionString = getStackString(turn);
             _bestSolutionMaxDrones = state.numCardsOfType(0, _droneType);
 
-            printf("\nSolution Found with %d Drones\n\n%s", _bestSolutionMaxDrones, _bestSolutionString.c_str());
+            printf("\nSolution Found with %zu Drones\n\n%s", _bestSolutionMaxDrones, _bestSolutionString.c_str());
         }
     }
 }

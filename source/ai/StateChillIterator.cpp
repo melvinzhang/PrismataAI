@@ -309,12 +309,12 @@ void StateChillIterator::printDebug()
 {
     for (IsomorphicCardSet & ics : _isomorphicBlockers)
     {
-        printf("Iso Blocker: %d %s\n", ics.size(), ics.getCurrentCard(_initialState).getType().getUIName().c_str());
+        printf("Iso Blocker: %zu %s\n", ics.size(), ics.getCurrentCard(_initialState).getType().getUIName().c_str());
     }
 
     for (IsomorphicCardSet & ics : _isomorphicChillers)
     {
-        printf("Iso Chiller: %d %s\n", ics.size(), ics.getCurrentCard(_initialState).getType().getUIName().c_str());
+        printf("Iso Chiller: %zu %s\n", ics.size(), ics.getCurrentCard(_initialState).getType().getUIName().c_str());
     }
 }
 
@@ -449,7 +449,7 @@ void StateChillIterator::printActions(const Move & actions)
         
         if (action.getType() == ActionTypes::CHILL)
         {
-            printf("(%d,%d) ", action.getID(), action.getTargetID());
+            printf("(%zu,%zu) ", action.getID(), action.getTargetID());
         }
     }
 

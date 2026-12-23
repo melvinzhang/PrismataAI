@@ -533,7 +533,7 @@ void AvoidBreachBuyIterator::printStack(const GameState & state, HealthType larg
         absorbSavings = largestAbsorberCost.resourceCost;
     }
 
-    printf("%7d [%9.2lf,%9.2lf] %8d %8d %8d %8s %9.2lf %9.2lf %9.2lf %9.2lf   | ", untapDrones, cost.resourceCost, cost.lossCost, _predictedEnemyAttack, chill, ourDefenseAfterChill, breachss.str().c_str(), absorbSavings, _attackDamageScenario.getBreachLoss(breach), spent, trueCost);
+    printf("%7zu [%9.2lf,%9.2lf] %8d %8d %8d %8s %9.2lf %9.2lf %9.2lf %9.2lf   | ", untapDrones, cost.resourceCost, cost.lossCost, _predictedEnemyAttack, chill, ourDefenseAfterChill, breachss.str().c_str(), absorbSavings, _attackDamageScenario.getBreachLoss(breach), spent, trueCost);
         
     std::cout << untapDrones << "D, ";
 

@@ -42,7 +42,7 @@ void DefenseHistogramExperiment::run(const size_t & games)
 
         if (g%10 == 0)
         {
-            printf("Played %d games\n", g);
+            printf("Played %zu games\n", g);
         }
     }
 }
@@ -104,13 +104,13 @@ void DefenseHistogramExperiment::printResults()
     printf("\n\n      ");
     for (size_t j(0); j < _defenseCounts[0].size(); ++j)
     {
-        printf("%6d", j);
+        printf("%6zu", j);
     }
     printf("\n");
 
     for (size_t i(0); i < _defenseCounts.size(); ++i)
     {
-        printf("%3d : ", i);
+        printf("%3zu : ", i);
 
         for (size_t j(0); j < _defenseCounts[i].size(); ++j)
         {
@@ -125,7 +125,7 @@ void DefenseHistogramExperiment::printResults()
     printf("\n\n      ");
     for (size_t j(0); j < _defenseCounts[0].size(); ++j)
     {
-        printf("%6d", j);
+        printf("%6zu", j);
     }
     printf("\n");
     for (size_t i(0); i < cdc.size(); ++i)
@@ -141,7 +141,7 @@ void DefenseHistogramExperiment::printResults()
 
     for (size_t i(0); i < cdc.size(); ++i)
     {
-        printf("%3d : ", i);
+        printf("%3zu : ", i);
 
         for (size_t j(0); j < cdc[i].size(); ++j)
         {
@@ -151,10 +151,10 @@ void DefenseHistogramExperiment::printResults()
         printf("\n");
     }
 
-    printf("\n\n%d positve of %d samples\n\n", _samplesPositive, _samples);
+    printf("\n\n%zu positve of %zu samples\n\n", _samplesPositive, _samples);
     for (size_t i(0); i < _defenseNegativeCounts.size(); ++i)
     {
-        printf("%3d Failures (Max %d): %5d\n", i, _defenseHistogram[i], _defenseNegativeCounts[i]);
+        printf("%3zu Failures (Max %zu): %5zu\n", i, _defenseHistogram[i], _defenseNegativeCounts[i]);
     }
 
     printf("\n");

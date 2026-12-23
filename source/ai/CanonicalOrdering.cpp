@@ -97,7 +97,7 @@ void CanonicalOrdering::print()
 
         for (size_t j(0); j < _orderingGraph[i].size(); ++j)
         {
-            printf("%3d", _orderingGraph[i][j]);
+            printf("%3zu", _orderingGraph[i][j]);
         }
 
         printf("\n");
