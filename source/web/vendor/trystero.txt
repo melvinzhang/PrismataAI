@@ -5,6 +5,7 @@ trystero.js is trystero 0.27.0 with its dependency @noble/secp256k1 3.3.0. To re
     npx esbuild entry.js --bundle --minify --format=esm --target=es2022 --legal-comments=none --outfile=trystero.js
 
 trystero license:
+https://github.com/dmotz/trystero
 
 Copyright (c) 2021 Dan Motzenbecker
 
@@ -30,6 +31,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 @noble/secp256k1 license:
+https://github.com/paulmillr/noble-secp256k1
 
 The MIT License (MIT)
 

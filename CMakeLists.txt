@@ -103,11 +103,29 @@ if(EMSCRIPTEN)
         "SHELL:--embed-file \"${CMAKE_CURRENT_SOURCE_DIR}/bin/asset/states@/asset/states\""
     )
 
+    # licenses.html, from the license texts of the libraries
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(PRISMATA_LICENSES_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/source/web/licenses.py")
+    file(GLOB PRISMATA_VENDOR_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/source/web/vendor/*")
+    add_custom_command(
+        OUTPUT "${CMAKE_BINARY_DIR}/web/licenses.html"
+        COMMAND Python3::Interpreter "${PRISMATA_LICENSES_SCRIPT}" "${EMSCRIPTEN_ROOT_PATH}" "${CMAKE_BINARY_DIR}/web/licenses.html"
+        DEPENDS
+            "${PRISMATA_LICENSES_SCRIPT}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
+            "${CMAKE_CURRENT_SOURCE_DIR}/source/rapidjson/rapidjson.h"
+            ${PRISMATA_VENDOR_FILES}
+            "${EMSCRIPTEN_ROOT_PATH}/src/preamble.js"
+            "${EMSCRIPTEN_ROOT_PATH}/system/lib/libcxx/src/string.cpp"
+            "${EMSCRIPTEN_ROOT_PATH}/system/lib/libc/musl/COPYRIGHT"
+        VERBATIM
+    )
+
     # the rest of the site, next to prismata.js
     add_custom_target(Prismata_Web_Files ALL
+        DEPENDS "${CMAKE_BINARY_DIR}/web/licenses.html"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/source/web/index.html"
-            "${CMAKE_CURRENT_SOURCE_DIR}/source/web/licenses.html"
             "${CMAKE_CURRENT_SOURCE_DIR}/source/web/main.js"
             "${CMAKE_CURRENT_SOURCE_DIR}/source/web/link.js"
             "${CMAKE_CURRENT_SOURCE_DIR}/source/web/ai-worker.js"

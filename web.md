@@ -66,7 +66,7 @@
 ## Phase 6: hosting and polish
 - Hosting on GitHub Pages. `.github/workflows/web.yml` builds, tests and publishes the site on every push to `web`. The link only works for a friend once the site is hosted.
 - A TURN relay (Cloudflare or metered.ca) for strict networks, passed as `turnConfig` in `joinRoom`. Its passwords should be short-lived, which needs a small server function.
-- The license is CC BY-NC-SA: keep the site non-commercial. Both dialogs in `index.html` show the attribution, and `licenses.html` has all the licenses. Update it when a library changes.
+- The license is CC BY-NC-SA: keep the site non-commercial. Both dialogs in `index.html` show the attribution, and `licenses.html` has all the licenses. The build writes it with `source/web/licenses.py`, which reads the license texts from the libraries. Libraries in `source/web/vendor` are listed from their `.txt` file, which needs a `<name> license:` line, the link and the license text. Update the script for other libraries.
 - Optional: touch and small-screen layout, turn timer, chat, rematch.
 
 ## Risks
