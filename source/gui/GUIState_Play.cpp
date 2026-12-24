@@ -312,7 +312,6 @@ void GUIState_Play::sUserInput()
                 case sf::Keyboard::Key::W:       { buyCardByName("Wall", shift); menuIndexChange = -1; break; }
                 case sf::Keyboard::Key::Z:       { rewindToPreviousState(); break; }
                 case sf::Keyboard::Key::M:       { toggleBool(m_drawMouseOver); break; }
-                case sf::Keyboard::Key::X:       { toggleBool(m_drawPotentials); break; }
                 case sf::Keyboard::Key::Grave:   { toggleBool(m_drawDebugInfo); break; }
                 case sf::Keyboard::Key::Enter:   { handleAIMenu(); break; }
                 case sf::Keyboard::Key::Up:      { menuIndexChange = -1; break; }
@@ -531,48 +530,81 @@ void GUIState_Play::drawInformation()
         }
     }
 
-    // draw attack and defense potentials
-    if (m_drawPotentials && !m_currentState.isTargetAbilityCardClicked())
-    {
-        auto wSize = m_game.window().getSize();
-        sf::Vector2f atkPos[2] = { sf::Vector2f(BuyablePaneSize.x + 20, wSize.y/2 + 20), sf::Vector2f(BuyablePaneSize.x + 20, wSize.y/2 - 70) };
-        HealthType def[2] = { m_currentState.getTotalAvailableDefense(0), m_currentState.getTotalAvailableDefense(1) };
-
-        for (PlayerID p(0); p < 2; ++p)
-        {
-            std::stringstream ss;
-            ss << "Defense: " << def[p] << "\n";
-        
-            HealthType atk = 0;
-            if (m_currentState.getActivePlayer() == p)
-            {
-                atk = m_currentState.getAttack(p);   
-            }
-            else
-            {
-                GameState atkState(m_currentState);
-                AITools::PredictEnemyNextTurn(atkState);
-                atk = atkState.getAttack(p);
-            }
-
-            ss << "Attack:  " << atk;
-
-            GUITools::DrawString(atkPos[getSeat(p)], ss.str(), sf::Color::White, &m_game.window(), 24);
-        }
-    }
-
     GUITools::DrawString(space, status, sf::Color::White, &m_game.window(), 16);
     int spacing = 15;
-    int top = 140;
+    int top = 125;
 
     GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top), "Enter: AI Menu" , sf::Color(127, 127, 127), &m_game.window());
     GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 1*spacing),  "ESC:   Main Menu", sf::Color(127, 127, 127), &m_game.window());
     GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 2*spacing),  "TAB:   Buy Pane", sf::Color(127, 127, 127), &m_game.window());
     GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 3*spacing),  "Q:     Tap Drones", sf::Color(127, 127, 127), &m_game.window());
     GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 4*spacing),  "Z:     Undo Action", sf::Color(127, 127, 127), &m_game.window());
-    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 5*spacing),  "X:     Toggle Atk/Def", sf::Color(127, 127, 127), &m_game.window());
-    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 6*spacing),  "M:     Toggle Mouseover", sf::Color(127, 127, 127), &m_game.window());
-    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 7*spacing),  "Tilde: Toggle Debug", sf::Color(127, 127, 127), &m_game.window());
+    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 5*spacing),  "M:     Toggle Mouseover", sf::Color(127, 127, 127), &m_game.window());
+    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 6*spacing),  "Tilde: Toggle Debug", sf::Color(127, 127, 127), &m_game.window());
+}
+
+// the attack the player will have on their next turn if the active player ends their turn now
+HealthType GUIState_Play::getPredictedAttack(const PlayerID player)
+{
+    // this is slow, so only do it when the game has changed
+    const uint64_t hash = m_currentState.getHash();
+    if (!m_hasPrediction || m_predictionHash != hash)
+    {
+        GameState state(m_currentState);
+        if (state.isTargetAbilityCardClicked())
+        {
+            // the turn can't end while a target is being chosen
+            state.doAction(Action(state.getActivePlayer(), ActionTypes::UNDO_USE_ABILITY, state.getTargetAbilityCardClicked().getID()));
+        }
+
+        AITools::PredictEnemyNextTurn(state);
+        m_predictedAttack = state.getAttack(player);
+        m_predictionHash = hash;
+        m_hasPrediction = true;
+    }
+
+    return m_predictedAttack;
+}
+
+// draws each player's attack across from the defense it has to get through
+void GUIState_Play::drawAttackAndDefense()
+{
+    const float size = 84;
+    const float numHeight = 30;
+    const float gap = 14;
+    const float left = 200 + 16;
+    const float right = m_game.window().getSize().x - 16 - size;
+    const float midY = m_game.window().getSize().y/2;
+    const sf::Color white(255, 255, 255, 255);
+
+    const auto draw = [&](const sf::Vector2f & pos, const std::string & texture, const int number, const bool predicted)
+    {
+        GUITools::DrawTexturedRect(pos, sf::Vector2f(size, size), texture, white, &m_game.window());
+
+        const float width = GUITools::NumberWidth(number, numHeight);
+        const sf::Vector2f numPos = pos + sf::Vector2f((size - width)/2, (size - numHeight)/2);
+        GUITools::DrawNumber(numPos, numHeight, number, white, &m_game.window());
+
+        if (predicted)
+        {
+            const float bracketWidth = GUITools::TextWidth("[", (int)numHeight);
+            GUITools::DrawString(numPos - sf::Vector2f(bracketWidth, 4), "[", white, &m_game.window(), (int)numHeight);
+            GUITools::DrawString(numPos + sf::Vector2f(width, -4), "]", white, &m_game.window(), (int)numHeight);
+        }
+    };
+
+    for (PlayerID p(0); p < 2; ++p)
+    {
+        const bool top = getSeat(p) != 0;
+        const float y = top ? midY - gap - size : midY + gap;
+
+        // the attack is already known for the active player, and for the attacker while the other player defends
+        const bool predicted = p != m_currentState.getActivePlayer() && m_currentState.getActivePhase() != Phases::Defense && !m_currentState.isGameOver();
+        const HealthType attack = predicted ? getPredictedAttack(p) : m_currentState.getAttack(p);
+
+        draw(sf::Vector2f(top ? left : right, y), "TexAttackBig", attack, predicted);
+        draw(sf::Vector2f(top ? right : left, y), "TexDefenseBig", m_currentState.getTotalAvailableDefense(p), false);
+    }
 }
 
 // draws all cards and buyable cards
@@ -765,6 +797,7 @@ void GUIState_Play::sRender()
     // render all the relevant game information
     drawInterface();
     drawCards();
+    drawAttackAndDefense();
     drawInformation();
     drawAIMenu();
     drawDebugInfo();

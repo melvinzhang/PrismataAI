@@ -33,7 +33,9 @@ class GUIState_Play : public GUIState
     bool                        m_drawAIMenu       = false; // Is the AI menu visible
     bool                        m_drawDebugInfo    = false; // whether to draw debug info
     bool                        m_drawMouseOver    = true;  // whether to draw mouseover panes
-    bool                        m_drawPotentials   = false; // whether to draw atk/def potentials
+    bool                        m_hasPrediction    = false; // whether the next two are set
+    uint64_t                    m_predictionHash   = 0;     // the state m_predictedAttack is for
+    HealthType                  m_predictedAttack  = 0;     // see getPredictedAttack
     Vec2                        m_drag = { -1, -1 };
     WorldView                   m_view;
     Vec2                        m_mouseScreen;
@@ -66,6 +68,9 @@ class GUIState_Play : public GUIState
     void sUserInput();  
     void sRender();
 
+    HealthType getPredictedAttack(const PlayerID player);
+
+    void drawAttackAndDefense();
     void drawInformation();
     void drawInterface();
     void drawCards();
