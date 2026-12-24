@@ -16,6 +16,9 @@ using namespace Prismata;
 namespace
 {
     const double AIActionDelayMS = 200;
+    const sf::Vector2f BuyableCardSize(200, 60);
+    // one column for the base set and one for the other units
+    const sf::Vector2f BuyablePaneSize(2 * BuyableCardSize.x, 0);
 }
 
 GUIState_Play::GUIState_Play(GUIEngine & game, bool playerOneLocal, bool playerTwoLocal, bool takeBackTurns)
@@ -109,8 +112,6 @@ void GUIState_Play::setGUICards()
 void GUIState_Play::setCardPositions()
 {
     auto CardSize = GUICard::GetCardSize();sf::Vector2f StatusIconSize(CardSize.x / 5, CardSize.y / 5);
-    const sf::Vector2f BuyablePaneSize(200, 0);
-    const sf::Vector2f BuyableCardSize(200, 60);
 
     sf::Vector2f buffer = StatusIconSize;
     sf::Vector2f sameBuffer(- 4*CardSize.x/5 , 10);
@@ -178,18 +179,13 @@ void GUIState_Play::setCardPositions()
         }
     }
 
-    sf::Vector2f buyableOrigin = sf::Vector2f(0,0);
-
-    sf::Vector2f currentPos = buyableOrigin;
-    
-    for (CardID c(0); c<m_guiCardsBuyable.size(); ++c)
+    // the base set goes in the left column and the other units in the right one
+    int numInColumn[2] = {0, 0};
+    for (GUICardBuyable & cardBuyable : m_guiCardsBuyable)
     {
-        if (!m_drawBaseSetCards && CardTypes::IsBaseSet(m_guiCardsBuyable[c].getType())) { continue; }
-        if (m_drawBaseSetCards && !CardTypes::IsBaseSet(m_guiCardsBuyable[c].getType())) { continue; }
-
-        m_guiCardsBuyable[c].setPosition(currentPos);
-
-        currentPos = currentPos + sf::Vector2f(0, BuyableCardSize.y);
+        const int column = CardTypes::IsBaseSet(cardBuyable.getType()) ? 0 : 1;
+        cardBuyable.setPosition(sf::Vector2f(column * BuyableCardSize.x, numInColumn[column] * BuyableCardSize.y));
+        ++numInColumn[column];
     }
 }
 
@@ -296,7 +292,6 @@ void GUIState_Play::sUserInput()
             switch (keyPressed->code)
             {
                 case sf::Keyboard::Key::Escape:  { m_game.popState(); break; }
-                case sf::Keyboard::Key::Tab:     { toggleBool(m_drawBaseSetCards); break; }
                 case sf::Keyboard::Key::Q:       { activateWorkers(); break; }
                 case sf::Keyboard::Key::Space:   { endCurrentPhase(); break; }
                 case sf::Keyboard::Key::A:       { buyCardByName("Animus", shift); break; }
@@ -448,7 +443,6 @@ GUICardBuyable * GUIState_Play::getClickedCardBuyable(const int x, const int y)
 // draws the large scale interface elements
 void GUIState_Play::drawInterface()
 {
-    const sf::Vector2f BuyablePaneSize(200, 0);
     GUITools::DrawTexturedRect({0, 0}, sf::Vector2f(m_game.window().getSize()), "TexBG", sf::Color::White, &m_game.window()); // board bg
     GUITools::DrawRect(sf::Vector2f(0,0), sf::Vector2f(BuyablePaneSize.x, m_game.window().getSize().y), sf::Color::Black, &m_game.window()); // buy pane bg
     sf::Vector2f p1Origin = BuyablePaneSize;
@@ -461,7 +455,6 @@ void GUIState_Play::drawInterface()
 void GUIState_Play::drawInformation()
 {
     // draw resource
-    const sf::Vector2f BuyablePaneSize(200, 0);
     sf::Vector2f iconSize(32, 32);
     sf::Vector2f bigIconSize(64, 64);
     sf::Vector2f numberSize(iconSize.x/2, iconSize.y/2);
@@ -506,7 +499,7 @@ void GUIState_Play::drawInformation()
     }
 
     // print status message
-    sf::Vector2f space = getSeat(m_currentState.getActivePlayer()) != 0 ? sf::Vector2f(m_game.window().getSize().x/2 - 200, 8) : sf::Vector2f(m_game.window().getSize().x/2 - 200, m_game.window().getSize().y - 24);
+    sf::Vector2f space = getSeat(m_currentState.getActivePlayer()) != 0 ? sf::Vector2f(BuyablePaneSize.x + 400, 8) : sf::Vector2f(BuyablePaneSize.x + 400, m_game.window().getSize().y - 24);
     std::string status = "";
 
     if (m_currentState.isGameOver())
@@ -532,15 +525,14 @@ void GUIState_Play::drawInformation()
 
     GUITools::DrawString(space, status, sf::Color::White, &m_game.window(), 16);
     int spacing = 15;
-    int top = 125;
+    int top = 110;
 
     GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top), "Enter: AI Menu" , sf::Color(127, 127, 127), &m_game.window());
     GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 1*spacing),  "ESC:   Main Menu", sf::Color(127, 127, 127), &m_game.window());
-    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 2*spacing),  "TAB:   Buy Pane", sf::Color(127, 127, 127), &m_game.window());
-    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 3*spacing),  "Q:     Tap Drones", sf::Color(127, 127, 127), &m_game.window());
-    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 4*spacing),  "Z:     Undo Action", sf::Color(127, 127, 127), &m_game.window());
-    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 5*spacing),  "M:     Toggle Mouseover", sf::Color(127, 127, 127), &m_game.window());
-    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 6*spacing),  "Tilde: Toggle Debug", sf::Color(127, 127, 127), &m_game.window());
+    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 2*spacing),  "Q:     Tap Drones", sf::Color(127, 127, 127), &m_game.window());
+    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 3*spacing),  "Z:     Undo Action", sf::Color(127, 127, 127), &m_game.window());
+    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 4*spacing),  "M:     Toggle Mouseover", sf::Color(127, 127, 127), &m_game.window());
+    GUITools::DrawString(sf::Vector2f(5, m_game.window().getSize().y - top + 5*spacing),  "Tilde: Toggle Debug", sf::Color(127, 127, 127), &m_game.window());
 }
 
 // the attack the player will have on their next turn if the active player ends their turn now
@@ -572,7 +564,7 @@ void GUIState_Play::drawAttackAndDefense()
     const float size = 84;
     const float numHeight = 30;
     const float gap = 14;
-    const float left = 200 + 16;
+    const float left = BuyablePaneSize.x + 16;
     const float right = m_game.window().getSize().x - 16 - size;
     const float midY = m_game.window().getSize().y/2;
     const sf::Color white(255, 255, 255, 255);
@@ -618,15 +610,7 @@ void GUIState_Play::drawCards()
     // draw the buyable cards
     for (CardID i(0); i<m_guiCardsBuyable.size(); ++i)
     {
-        if (m_drawBaseSetCards && CardTypes::IsBaseSet(m_guiCardsBuyable[i].getType()))
-        {
-            m_guiCardsBuyable[i].draw(i, m_currentState, getSeat(0));
-        }
-
-        if (!m_drawBaseSetCards && !CardTypes::IsBaseSet(m_guiCardsBuyable[i].getType()))
-        {
-            m_guiCardsBuyable[i].draw(i, m_currentState, getSeat(0));
-        }
+        m_guiCardsBuyable[i].draw(i, m_currentState, getSeat(0));
     }
 }
 
@@ -649,7 +633,7 @@ void GUIState_Play::drawDebugInfo()
     if (m_mouseOverCard)
     {
         const Card & card = *m_mouseOverCard->getCard();
-        GUITools::DrawString({ 220, 20 }, "ID: " + std::to_string(card.getID()) + " " + card.toJSONString(true), sf::Color::White, &m_game.window());
+        GUITools::DrawString({ BuyablePaneSize.x + 20, 20 }, "ID: " + std::to_string(card.getID()) + " " + card.toJSONString(true), sf::Color::White, &m_game.window());
     }
 }
 
@@ -689,7 +673,7 @@ void GUIState_Play::drawMouseOverPanes()
     }
     else if (m_mouseOverCardBuyable)
     {
-        GUITools::DrawMouseOverPane(m_mouseOverCardBuyable->getType(), m_mouseOverCardBuyable->pos(), sf::Vector2f(200, 60), nullptr, &m_game.window());
+        GUITools::DrawMouseOverPane(m_mouseOverCardBuyable->getType(), m_mouseOverCardBuyable->pos(), BuyableCardSize, nullptr, &m_game.window());
     }
 }
 

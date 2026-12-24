@@ -93,7 +93,6 @@ void GUICardBuyable::draw(const int layer, const GameState & state, const Player
     if (numOwned[0] > 0) numOwnedStr[0] << (int)numOwned[0];
     if (numOwned[1] > 0) numOwnedStr[1] << (int)numOwned[1];
 
-    GUITools::DrawRect(supplyOrigin, supplyOrigin, sf::Color::Green, m_window);
     std::stringstream ss;
     //ss << (int)layer << " " << (int)getType().getID() << " " << (int)_cardBuyable->getIndex() << " " << getType().getUIName();
     ss << getType().getUIName();

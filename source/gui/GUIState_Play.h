@@ -27,7 +27,6 @@ class GUIState_Play : public GUIState
     GUICardBuyable *            m_mouseOverCardBuyable = nullptr;  // The buyable card the mouse is over
     std::vector<GUICard>        m_guiCards;                 // Handles and draws each card in the state
     std::vector<GUICardBuyable> m_guiCardsBuyable;          // Handles and draws cardBuyable in the state
-    bool                        m_drawBaseSetCards = true;  // Toggle drawing base set or dominion set
     std::deque<Action>          m_pendingActions;           // AI move being animated, one action at a time
     Timer                       m_actionTimer;              // time since the last action of the AI move
     bool                        m_drawAIMenu       = false; // Is the AI menu visible

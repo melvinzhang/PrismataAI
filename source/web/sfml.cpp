@@ -45,7 +45,7 @@ EM_JS(void, sfml_create, (int width, int height), {
     canvas.addEventListener('wheel', e => mouse(3, -Math.sign(e.deltaY), e), { passive: false });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-    const keys = ({ Escape: 0, Tab: 1, Space: 2, Enter: 3, NumpadEnter: 3, Backquote: 5, ArrowUp: 6, ArrowDown: 7 });
+    const keys = ({ Escape: 0, Space: 2, Enter: 3, NumpadEnter: 3, Backquote: 5, ArrowUp: 6, ArrowDown: 7 });
     window.addEventListener('keydown', e => {
         if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea, button, a')) { return; }
         const letter = /^[a-z]$/i.test(e.key) ? 8 + e.key.toUpperCase().charCodeAt(0) - 65 : undefined;
